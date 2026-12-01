@@ -31,3 +31,11 @@ Grill waived: same pattern as the shipped Desk privacy change, which had two sec
 - [x] **R6** Every page still works for a fresh visitor in public demo (samples load, the page's own create/run/send flow works on the visitor's own rows), checked by a test per module with two visitors (B never sees or changes A's data) and one with `PUBLIC_DEMO` off. `uv run pytest -q` green (124 before this change). — `test_without_public_demo_nothing_is_filtered`; `uv run pytest -q`: 134 passed (124 before).
 
 Review: round 1, 3 Required: 2 proven by repro and fixed (agent enroll ref squat, approved action with no ticket made rows public), 1 scope finding resolved by adding R7; 2 dropped (writes without a visitor: the middleware sets one on every demo request; outbox leak: no route reads the outbox). Round 2 on the security fixes: 1 Required proven and fixed (agent action on a sample ticket used the shared key). Known limits kept: status changes on samples are shared until the 6-hour reset; suppression list is shared; a 409 on a quote ref shows the ref exists; the embedded widget on another site loses chat context in demo.
+
+## Run outcome — 2026-12-02
+
+shipped as PR 5 (not merged): R1-R7 signed off, 134 passed, two review rounds; merge and deploy wait on the owner
+
+## Run outcome — 2026-12-01
+
+PR 5 open, R1-R7 signed off, 134 passed; merge + deploy need Charles
