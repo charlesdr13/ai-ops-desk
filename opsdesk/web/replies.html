@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replies</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+    @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+    .item { display: block; width: 100%; text-align: left; background: none; color: var(--text); border: 0;
+            border-bottom: 1px solid var(--line); border-radius: 0; padding: .5rem 0; }
+    .item.sel { font-weight: 600; }
+    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+    textarea { width: 100%; min-height: 8rem; }
+    pre { white-space: pre-wrap; font: inherit; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="row">
+    <h2 style="margin:0">Replies</h2>
+    <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+  </div>
+  <div class="cols">
+    <div class="card" id="list"></div>
+    <div class="card" id="detail"><p class="muted">Select a reply.</p></div>
+  </div>
+</div>
+<script>
+const CATS = ["interested","question","not_now","not_interested","out_of_office","unsubscribe","bounce"];
+const $ = id => document.getElementById(id);
+let all = [], sel = null;
+CATS.forEach(c => $("cat").append(new Option(c.replace(/_/g, " "), c)));
+$("cat").onchange = load;
+
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text ?? ""; if (cls) e.className = cls; return e; }
+
+async function api(path, method = "GET", body) {
+  const r = await fetch("/api/replies" + path, {method, headers: {"Content-Type": "application/json"}, body: body && JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) { alert(data.detail || "Failed"); throw new Error(data.detail); }
+  return data;
+}
+
+async function load() {
+  all = await api("/list" + ($("cat").value ? "?category=" + $("cat").value : ""));
+  const box = $("list"); box.innerHTML = "";
+  if (!all.length) box.append(el("p", "No replies.", "muted"));
+  let campaign = null;  // the API returns rows ordered by campaign, then newest first
+  for (const r of all) {
+    if (r.campaign !== campaign) { campaign = r.campaign; box.append(el("h3", campaign || "No campaign")); }
+    const b = el("button", `${r.from_addr} · ${r.category} · ${r.status.replace("_", " ")} · ${(r.received_at || "").slice(0, 10)}`, "item" + (r.id === sel ? " sel" : ""));
+    b.onclick = () => { sel = r.id; load(); };
+    box.append(b);
+  }
+  const cur = all.find(r => r.id === sel);
+  if (cur) open(cur);
+}
+
+function open(r) {
+  const d = $("detail"); d.innerHTML = "";
+  d.append(el("h3", r.subject), el("p", `${r.from_addr} · ${r.category} · ${r.status.replace("_", " ")}`, "muted"), el("pre", r.body));
+  const ta = el("textarea", r.draft); ta.setAttribute("aria-label", "Draft reply");
+  const act = (label, fn, cls) => { const b = el("button", label, cls); b.onclick = async () => { await fn(); load(); }; return b; };
+  const when = document.createElement("input"); when.type = "date"; when.setAttribute("aria-label", "Follow-up date");
+  const save = () => api(`/${r.id}/draft`, "PUT", {draft: ta.value});
+  const row = el("div", "", "row");
+  row.append(
+    act("Approve and send", async () => { await save(); await api(`/${r.id}/send`, "POST"); }),
+    when, act("Snooze", async () => { if (when.value) await api(`/${r.id}/snooze`, "POST", {until: when.value}); }, "secondary"),
+    act("Mark handled", () => api(`/${r.id}/handled`, "POST"), "secondary"),
+  );
+  if (r.draft || ["interested", "question", "not_now"].includes(r.category)) d.append(ta);
+  d.append(row);
+}
+load();
+</script>
+</body>
+</html>
