@@ -43,4 +43,10 @@ Calls retry on network errors, 429/5xx and invalid JSON, are logged in `llm_call
 
 ## Modules
 
-<!-- one line per module: - [name](docs/modules/name.md): what it does -->
+- [Ops desk](docs/modules/desk.md): requests from the web or Telegram are routed by AI to an ops, copy, research or support agent; agents work through shared tools and pause for approval before changing anything.
+- [Reply inbox](docs/modules/replies.md): one inbox for cold email replies; AI sorts each reply, drafts an answer, and a person edits and sends it. Unsubscribes are suppressed everywhere.
+- [Lead enrichment](docs/modules/enrich.md): upload a CSV of domains; background jobs read each website, detect the mail provider and score fit against your ideal customer, with retries, resume and CSV export.
+- [Docs chatbot](docs/modules/docs_bot.md): answers only from a business's own documents and FAQs, cites its sources, hands off to a person when unsure, and embeds on any site as a chat bubble.
+- [Follow-ups](docs/modules/followups.md): email and SMS sequences, including a ready rule for quotes viewed but not accepted after 7 days.
+- [Approvals + MCP](docs/modules/gate.md): approve, reject or roll back every AI write, with an audit log; an MCP server lets Claude and other agents use the same tools under the same rules.
+- [Daily report](docs/modules/reports.md): one digest a day across every module with a short AI summary, sent by email and Telegram.
