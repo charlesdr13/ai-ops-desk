@@ -1,0 +1,194 @@
+import json
+import textwrap
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+import opsdesk.modules
+from opsdesk import jobs, llm, outbox, tools
+from opsdesk.db import connect, migrate
+
+
+class Answer(BaseModel):
+    text: str
+
+
+def rows(sql, *args):
+    return connect().execute(sql, args).fetchall()
+
+
+# --- llm ---
+
+def test_mock_json_and_text_are_logged():
+    out = llm.complete_json("s", "u", Answer, lambda: {"text": "hi"}, "t")
+    assert out == Answer(text="hi")
+    assert llm.complete_text("s", "u", lambda: "plain", "t") == "plain"
+    assert [r["provider"] for r in rows("SELECT provider FROM llm_calls")] == ["mock", "mock"]
+
+
+def _openrouter(monkeypatch, replies):
+    """Point the OpenRouter provider at a fake transport that serves `replies` in order."""
+    seen = []
+
+    def serve(request):
+        seen.append(json.loads(request.content))
+        status, content = replies[len(seen) - 1]
+        body = {"choices": [{"message": {"content": content}}], "usage": {"prompt_tokens": 3, "completion_tokens": 2}}
+        return httpx.Response(status, json=body)
+
+    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(serve))
+    monkeypatch.setattr(llm, "_sleep", lambda s: None)
+    return seen
+
+
+def test_openrouter_retries_bad_json_with_feedback(monkeypatch):
+    seen = _openrouter(monkeypatch, [(200, "not json"), (429, ""), (200, '{"text": "ok"}')])
+    assert llm.complete_json("s", "u", Answer, dict, "t") == Answer(text="ok")
+    assert len(seen) == 3
+    assert "invalid" in seen[1]["messages"][-1]["content"]  # validation error fed back
+    calls = rows("SELECT ok, tokens_in FROM llm_calls ORDER BY id")
+    assert [c["ok"] for c in calls] == [0, 0, 1]
+    assert calls[2]["tokens_in"] == 3
+
+
+def test_openrouter_gives_up_after_three(monkeypatch):
+    _openrouter(monkeypatch, [(200, "x")] * 3)
+    with pytest.raises(llm.LLMError):
+        llm.complete_json("s", "u", Answer, dict, "t")
+
+
+def test_daily_cap(monkeypatch):
+    seen = _openrouter(monkeypatch, [(200, '{"text": "ok"}')] * 5)
+    monkeypatch.setenv("LLM_DAILY_CALL_CAP", "2")
+    llm.complete_json("s", "u", Answer, dict, "t")
+    llm.complete_json("s", "u", Answer, dict, "t")
+    with pytest.raises(llm.LLMCapReached):
+        llm.complete_json("s", "u", Answer, dict, "t")
+    assert len(seen) == 2
+
+
+# --- jobs ---
+
+def test_job_fails_twice_then_succeeds(monkeypatch):
+    monkeypatch.setattr(jobs, "BACKOFF_S", 0)
+    attempts = []
+
+    @jobs.handler("t.flaky")
+    def flaky(payload):
+        attempts.append(payload["n"])
+        if len(attempts) < 3:
+            raise RuntimeError("boom")
+
+    job_id = jobs.enqueue("t.flaky", {"n": 1})
+    for _ in range(3):
+        jobs.run_pending()
+    job = rows("SELECT * FROM jobs WHERE id=?", job_id)[0]
+    assert (job["status"], job["attempts"]) == ("done", 3)
+
+
+def test_job_ends_failed_with_error(monkeypatch):
+    monkeypatch.setattr(jobs, "BACKOFF_S", 0)
+
+    @jobs.handler("t.bad")
+    def bad(payload):
+        raise RuntimeError("always")
+
+    job_id = jobs.enqueue("t.bad", {})
+    assert jobs.run_pending() == 3  # zero backoff: all three attempts in one pass
+    assert jobs.run_pending() == 0
+    job = rows("SELECT * FROM jobs WHERE id=?", job_id)[0]
+    assert (job["status"], job["error"], job["attempts"]) == ("failed", "always", 3)
+
+
+def test_future_job_is_not_claimed():
+    jobs.enqueue("t.later", {}, run_at="2999-01-01T00:00:00+00:00")
+    assert jobs.run_pending() == 0
+
+
+# --- tools ---
+
+class Note(BaseModel):
+    text: str
+
+
+def test_write_tool_pauses_then_approve_then_rollback():
+    undone = []
+
+    @tools.tool("t.add_note", "Add a note", Note, write=True, undo=undone.append)
+    def add_note(a):
+        return {"id": 7, "text": a.text}
+
+    paused = tools.call_tool("t.add_note", {"text": "hello"}, "agent")
+    assert paused["status"] == "paused"
+    aid = paused["action_id"]
+    assert not undone  # nothing ran yet
+    assert tools.approve(aid, "alice") == {"status": "approved", "result": {"id": 7, "text": "hello"}}
+    tools.rollback(aid, "alice")
+    assert undone == [{"id": 7, "text": "hello"}]
+    events = [r["event"] for r in rows("SELECT event FROM audit_log WHERE action_id=? ORDER BY id", aid)]
+    assert events == ["requested", "approved", "rolled_back"]
+
+
+def test_reject_and_rollback_without_undo():
+    @tools.tool("t.nodo", "No undo", Note, write=True)
+    def nodo(a):
+        return {}
+
+    a = tools.call_tool("t.nodo", {"text": "x"}, "agent")["action_id"]
+    b = tools.call_tool("t.nodo", {"text": "y"}, "agent")["action_id"]
+    tools.reject(a, "bob", "no")
+    with pytest.raises(tools.ToolError):
+        tools.approve(a, "bob")  # already decided
+    tools.approve(b, "bob")
+    with pytest.raises(tools.ToolError, match="no undo"):
+        tools.rollback(b, "bob")
+
+
+def test_read_tool_runs_at_once_and_is_listed():
+    @tools.tool("t.read", "Read", Note)
+    def read(a):
+        return {"echo": a.text}
+
+    assert tools.call_tool("t.read", {"text": "x"}, "agent") == {"status": "ok", "result": {"echo": "x"}}
+    listed = {t["name"]: t for t in tools.list_tools()}
+    assert listed["t.read"]["write"] is False
+    assert "text" in listed["t.read"]["schema"]["properties"]
+
+
+# --- outbox ---
+
+def test_outbox_stays_logged_without_config():
+    ids = [outbox.send(c, "someone", "subj", "body", ref="r") for c in ("email", "sms", "telegram")]
+    assert [r["status"] for r in rows("SELECT status FROM outbox ORDER BY id")] == ["logged"] * 3
+    assert len(ids) == 3
+
+
+# --- app ---
+
+def test_modules_endpoint_lists_discovered_module(tmp_path, monkeypatch):
+    pkg = tmp_path / "zz_testmod"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text(textwrap.dedent('''
+        from fastapi import APIRouter
+        router = APIRouter()
+        NAV = {"title": "Test", "page": "zz_testmod.html"}
+        SCHEMA = "CREATE TABLE IF NOT EXISTS zz_things (id INTEGER PRIMARY KEY);"
+
+        @router.get("/ping")
+        def ping():
+            return {"pong": True}
+    '''))
+    # discovery reads the package path, so adding a temp dir keeps opsdesk/modules clean
+    monkeypatch.setattr(opsdesk.modules, "__path__", [*opsdesk.modules.__path__, str(tmp_path)])
+    from opsdesk.app import create_app
+
+    client = TestClient(create_app())
+    assert client.get("/api/modules").json() == [{"title": "Test", "page": "zz_testmod.html"}]
+    assert client.get("/api/zz_testmod/ping").json() == {"pong": True}
+    assert client.get("/api/health").json() == {"ok": True}
+    migrate()
+    assert rows("SELECT name FROM sqlite_master WHERE name='zz_things'")
+    assert "AI ops desk" in client.get("/").text

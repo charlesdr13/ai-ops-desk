@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI ops desk</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top"><span class="brand">AI ops desk</span><nav id="nav"></nav></header>
+  <main class="main" id="main"></main>
+</div>
+<script>
+const nav = document.getElementById("nav"), main = document.getElementById("main");
+
+function show(mods) {
+  const cur = mods.find(m => m.page === location.hash.slice(1)) || mods[0];
+  nav.querySelectorAll("a").forEach(a => a.classList.toggle("active", a.hash === "#" + cur.page));
+  // iframe: each module page keeps its own scripts and styles
+  if (!main.firstChild || main.firstChild.getAttribute("src") !== "/" + cur.page) {
+    main.innerHTML = "";
+    const f = document.createElement("iframe");
+    f.src = "/" + cur.page;
+    f.title = cur.title;
+    main.append(f);
+  }
+}
+
+fetch("/api/modules").then(r => r.json()).then(mods => {
+  if (!mods.length) {
+    main.innerHTML = '<div class="empty"><h2>No modules installed</h2>' +
+      '<p class="muted">Add a package under <code>opsdesk/modules/</code> and restart. It will show up here.</p></div>';
+    return;
+  }
+  mods.forEach(m => {
+    const a = document.createElement("a");
+    a.href = "#" + m.page;
+    a.textContent = m.title;
+    nav.append(a);
+  });
+  addEventListener("hashchange", () => show(mods));
+  show(mods);
+}).catch(() => { main.innerHTML = '<div class="empty"><h2>Cannot reach the API</h2></div>'; });
+</script>
+</body>
+</html>

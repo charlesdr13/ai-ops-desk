@@ -1,0 +1,48 @@
+import sqlite3
+from datetime import UTC, datetime
+
+from opsdesk.config import settings
+
+CORE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id INTEGER PRIMARY KEY, purpose TEXT, provider TEXT, model TEXT,
+    tokens_in INTEGER, tokens_out INTEGER, ok INTEGER, error TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',  -- queued | running | done | failed
+    run_at TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+    max_attempts INTEGER NOT NULL DEFAULT 3, error TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS pending_actions (
+    id INTEGER PRIMARY KEY, tool TEXT NOT NULL, args TEXT NOT NULL, actor TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected | failed | rolled_back
+    result TEXT, error TEXT, decided_by TEXT, reason TEXT, created_at TEXT, decided_at TEXT);
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY, action_id INTEGER, event TEXT, actor TEXT, detail TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY, channel TEXT, to_addr TEXT, subject TEXT, body TEXT, ref TEXT,
+    status TEXT,  -- logged | sent | error
+    error TEXT, created_at TEXT);
+"""
+
+
+def now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def connect() -> sqlite3.Connection:
+    # autocommit: every statement is its own transaction, so no handler can leave a lock open
+    conn = sqlite3.connect(settings.OPSDESK_DB, timeout=30, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+def migrate() -> None:
+    from opsdesk.registry import load_modules  # lazy: modules import this file
+
+    conn = connect()
+    conn.executescript(CORE_SCHEMA)
+    for _, mod in load_modules():
+        conn.executescript(getattr(mod, "SCHEMA", "") or "")
+    conn.close()
