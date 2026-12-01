@@ -95,7 +95,7 @@ def test_suppression_stops_the_sequence(api):
     connect().execute("CREATE TABLE IF NOT EXISTS suppression (email TEXT PRIMARY KEY)")
     quote(api, "q", "viewed", 8)
     fu.tick()
-    connect().execute("INSERT INTO suppression VALUES ('Q@example.test')")
+    connect().execute("INSERT INTO suppression (email) VALUES ('Q@example.test')")
     api.advance(3)
     fu.tick()
     assert len(sent()) == 1
