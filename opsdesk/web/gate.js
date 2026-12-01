@@ -9,7 +9,7 @@ function card(a) {
   const btns = a.status === "pending"
     ? `<button data-do="approve" data-id="${a.id}">Approve</button><button class="secondary" data-do="reject" data-id="${a.id}">Reject</button>`
     : a.undo ? `<button class="secondary" data-do="rollback" data-id="${a.id}">Roll back</button>` : "";
-  return `<div class="card"><b>${esc(a.tool)}</b> <span class="muted">#${a.id}, asked by ${esc(a.actor)}, ${esc(a.created_at)}</span>
+  return `<div class="card"><b>${esc(a.tool)}</b> <span class="muted">#${a.id}, asked by ${esc(a.actor)}, ${esc(fmt.when(a.created_at))}</span> ${fmt.pill(a.status)}
     <pre>${esc(JSON.stringify(a.args, null, 2))}</pre><div class="row">${btns}</div></div>`;
 }
 
@@ -19,7 +19,7 @@ async function refresh() {
     $("pending").innerHTML = p.map(card).join("") || '<p class="muted">Nothing waiting.</p>';
     $("approved").innerHTML = ap.map(card).join("") || '<p class="muted">Nothing approved yet.</p>';
     $("audit").innerHTML = "<tr><th>When</th><th>Action</th><th>Event</th><th>By</th><th>Detail</th></tr>" +
-      au.map(e => `<tr><td>${esc(e.created_at)}</td><td>#${e.action_id}</td><td>${esc(e.event)}</td><td>${esc(e.actor)}</td><td>${esc(JSON.stringify(e.detail))}</td></tr>`).join("");
+      au.map(e => `<tr><td class="nowrap">${esc(fmt.when(e.created_at))}</td><td>#${e.action_id}</td><td>${fmt.pill(e.event)}</td><td>${esc(e.actor)}</td><td>${esc(JSON.stringify(e.detail))}</td></tr>`).join("");
     $("err").textContent = "";
   } catch (e) { $("err").textContent = "Error: " + e.message; }
 }

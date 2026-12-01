@@ -4,22 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Approvals</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
-    pre { margin: .5rem 0; padding: .5rem; background: var(--bg); border-radius: 6px; overflow-x: auto; }
-    .card { margin-bottom: .75rem; }
-    #audit { display: block; overflow-x: auto; }
+    .card { margin-bottom: var(--s3); padding: var(--s4); }
+    .card b { color: var(--heading); font-weight: var(--w-strong); }
+    .page-head + #err + h2 { margin-top: 0; }
+    #pending, #approved { min-height: 29px; }  /* room for the empty line before data arrives */
   </style>
 </head>
 <body>
 <div class="page">
-  <p id="err" class="muted"></p>
+  <header class="page-head">
+    <div><h1>Approvals</h1><p>Anything an AI wants to change waits here for a human. Approve it, reject it, or roll it back later.</p></div>
+  </header>
+  <p id="err" class="error" role="alert"></p>
   <h2>Waiting for approval</h2><div id="pending"></div>
   <h2>Approved</h2><div id="approved"></div>
   <h2>Audit log</h2>
-  <table id="audit"></table>
+  <div class="scroll"><table id="audit"></table></div>
 </div>
+<script src="/fmt.js"></script>
 <script src="/gate.js"></script>
 </body>
 </html>

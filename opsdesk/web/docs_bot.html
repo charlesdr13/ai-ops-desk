@@ -4,58 +4,76 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Docs bot</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-    .log { height: 280px; overflow: auto; margin-bottom: .5rem; }
-    .msg { margin: .25rem 0; padding: .4rem .6rem; border-radius: 8px; background: var(--bg); }
-    .msg.user { background: var(--accent-soft); }
-    .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s4); align-items: start; }
+    .log { height: 280px; overflow: auto; margin-bottom: var(--s2); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r); background: var(--canvas); }
+    .msg { margin: var(--s1) 0; padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--raised); color: var(--heading); }
+    .msg.user { background: var(--accent-soft); margin-left: var(--s6); }
+    .msg .muted { margin-top: var(--s1); font-size: var(--fs-sm); }
     .row input { flex: 1; min-width: 8rem; }
+    td { vertical-align: middle; }
+    .kbbox { min-height: 46px; }  /* room for the one knowledge-base row before it loads */
+    .suggest { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s2); }
+    .suggest p { margin: 0; }
     pre { white-space: pre-wrap; word-break: break-all; }
   </style>
 </head>
 <body>
 <div class="page">
-  <h2>Docs bot</h2>
+  <header class="page-head">
+    <div><h1>Docs bot</h1><p>A chatbot that answers only from your documents, cites its sources and hands off to a human when it is unsure.</p></div>
+  </header>
   <div class="cols">
     <section class="card">
-      <h3>Knowledge bases</h3>
+      <h2>Knowledge bases</h2>
       <div class="row"><input id="newkb" placeholder="new-kb-name"><button id="mk">Create</button></div>
-      <table><tbody id="kbs"></tbody></table>
-      <h3>Add documents to <span id="cur">-</span></h3>
+      <div class="kbbox"><table><tbody id="kbs"></tbody></table></div>
+      <h2>Add documents to <span id="cur">-</span></h2>
       <div class="row"><input id="file" type="file" accept=".md,.txt,.csv" multiple></div>
       <textarea id="paste" rows="4" placeholder="...or paste text" style="width:100%"></textarea>
       <div class="row"><button id="add" class="secondary">Add pasted text</button><span id="msg" class="muted"></span></div>
       <p class="muted">FAQ files: a .csv with <code>question,answer</code> columns.</p>
     </section>
     <section class="card">
-      <h3>Chat</h3>
+      <h2>Chat</h2>
       <div class="log" id="log"></div>
       <form class="row" id="form"><input id="q" placeholder="Ask a question" autocomplete="off"><button>Ask</button></form>
-      <h3>Embed on your site</h3>
+      <h2>Embed on your site</h2>
       <pre class="muted" id="snip"></pre>
       <button class="secondary" id="copy">Copy snippet</button>
     </section>
     <section class="card">
-      <h3>Human handoffs</h3>
+      <h2>Human handoffs</h2>
       <table><tbody id="hand"></tbody></table>
     </section>
   </div>
 </div>
+<script src="/fmt.js"></script>
 <script>
 const $ = id => document.getElementById(id), api = "/api/docs_bot";
 let kb = "", sid = "web-" + Math.random().toString(36).slice(2, 8);
 const j = (url, opt) => fetch(api + url, opt).then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail); }));
 const post = (url, body) => j(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+const ASKS = ["How much does a house clean cost?", "What is the cancellation fee?", "Do you offer a warranty?"];
 function say(who, text, sources) {
+  $("log").querySelector(".suggest")?.remove();
   const m = el("div", text, "msg " + who);
   if (sources && sources.length) m.append(el("div", "Sources: " + sources.map(c => "[" + c.id + "] " + c.source + ': "' + c.text.slice(0, 90) + '..."').join("; "), "muted"));
   $("log").append(m); $("log").scrollTop = 1e6;
 }
 function pick(name) {
   kb = name; $("cur").textContent = name || "-"; $("log").innerHTML = "";
+  if (name) {  // empty chat: suggested questions go through the form's own submit handler
+    const box = el("div", "", "suggest");
+    box.append(el("p", "Ask anything the documents cover. Try:", "muted"));
+    ASKS.forEach(q => { const b = el("button", q, "secondary chip"); b.type = "button"; b.onclick = () => { $("q").value = q; $("form").requestSubmit(); }; box.append(b); });
+    $("log").append(box);
+  }
   $("snip").textContent = name ? '<script src="' + location.origin + api + "/" + name + '/widget.js"><\/script>' : "";
   loadKbs();
 }
@@ -64,8 +82,8 @@ function loadKbs() {
     $("kbs").innerHTML = "";
     if (!kb && list.length) return pick(list[0].name);
     list.forEach(k => {
-      const tr = document.createElement("tr"), pickBtn = el("button", k.name, k.name === kb ? "" : "secondary"), del = el("button", "Delete", "secondary");
-      pickBtn.onclick = () => pick(k.name);
+      const tr = document.createElement("tr"), pickBtn = el("button", k.name, "secondary"), del = el("button", "Delete", "secondary");
+      pickBtn.setAttribute("aria-pressed", k.name === kb); pickBtn.onclick = () => pick(k.name);
       del.onclick = () => confirm("Delete " + k.name + "?") && j("/" + k.name, { method: "DELETE" }).then(() => { if (kb === k.name) kb = ""; pick(kb); });
       const a = document.createElement("td"), b = el("td", k.chunks + " chunks"), c = document.createElement("td");
       a.append(pickBtn); c.append(del); tr.append(a, b, c); $("kbs").append(tr);
@@ -76,7 +94,7 @@ function loadHandoffs() {
   j("/handoffs").then(list => {
     $("hand").innerHTML = "";
     if (!list.length) { const tr = document.createElement("tr"); tr.append(el("td", "None yet.", "muted")); $("hand").append(tr); }
-    list.forEach(h => { const tr = document.createElement("tr"); tr.append(el("td", h.kb), el("td", h.question), el("td", h.created_at.slice(0, 16))); $("hand").append(tr); });
+    list.forEach(h => { const tr = document.createElement("tr"); tr.append(el("td", h.kb), el("td", h.question), el("td", fmt.when(h.created_at), "nowrap")); $("hand").append(tr); });
   });
 }
 function upload(name, text) {

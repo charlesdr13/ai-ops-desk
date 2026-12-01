@@ -4,16 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI ops desk</title>
+  <script>try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body class="shell-body">
 <div class="shell">
   <aside class="side">
-    <div class="brand"><i></i><span>AI ops desk</span></div>
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" rx="6"/><path d="M6 15.5 11 6.5l5 9M8.2 11.5h5.6" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>AI ops desk</b><span>Charles builds chatbots, AI agents and automations like this one.</span></div>
+    </div>
     <nav id="nav" aria-label="Modules"></nav>
     <div class="side-foot">
       <div class="usage" id="usage" aria-live="polite"></div>
-      <a class="hire" href="https://github.com/charlesdr13" target="_blank" rel="noopener">Want this for your business? <b>Hire me to build yours</b></a>
+      <p class="demo-note">Demo data · resets every 6 hours · nothing is really sent</p>
+      <div class="side-actions">
+        <a class="hire" data-hire target="_blank" rel="noopener"><span>Hire me<span class="long"> to build yours</span></span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <button type="button" class="icon-btn" id="theme" aria-pressed="false" aria-label="Light theme" title="Switch theme">
+          <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg>
+          <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
     </div>
   </aside>
   <div class="content">
@@ -22,10 +35,33 @@
 </div>
 <script>
 const nav = document.getElementById("nav"), main = document.getElementById("main");
+const HIRE = "https://github.com/charlesdr13";  // the one hire link: every a[data-hire] in the shell and the module pages gets it
+const fillHire = doc => doc.querySelectorAll("a[data-hire]").forEach(a => a.href = HIRE);
+const themeBtn = document.getElementById("theme");
+function theme(t) {  // the shell and the module page in the iframe share one theme
+  themeBtn.setAttribute("aria-pressed", t === "light");
+  for (const d of [document, main.querySelector("iframe")?.contentDocument]) if (d) d.documentElement.dataset.theme = t;
+}
+themeBtn.onclick = () => {
+  const t = themeBtn.getAttribute("aria-pressed") === "true" ? "dark" : "light";
+  try { localStorage.setItem("opsdesk.theme", t); } catch {}  // module pages read this key before they paint
+  theme(t);
+};
+const fades = () => {  // the narrow nav scrolls sideways: fade the edge that has more tabs behind it
+  const more = nav.scrollWidth - nav.clientWidth;
+  nav.style.setProperty("--fl", nav.scrollLeft > 2 ? "28px" : "0px");
+  nav.style.setProperty("--fr", nav.scrollLeft < more - 2 ? "28px" : "0px");
+};
+nav.addEventListener("scroll", fades, { passive: true });
+addEventListener("resize", fades);
+fillHire(document);
+theme(document.documentElement.dataset.theme || "dark");
 
 function show(mods) {
   const cur = mods.find(m => m.page === location.hash.slice(1)) || mods[0];
   nav.querySelectorAll("a").forEach(a => a.classList.toggle("active", a.hash === "#" + cur.page));
+  nav.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "center" });  // the narrow layout scrolls the nav sideways
+  fades();
   document.title = cur.title + " · AI ops desk";
   // iframe: each module page keeps its own scripts and styles
   if (!main.firstChild || main.firstChild.getAttribute("src") !== "/" + cur.page) {
@@ -33,6 +69,7 @@ function show(mods) {
     const f = document.createElement("iframe");
     f.src = "/" + cur.page;
     f.title = cur.title;
+    f.onload = () => { fillHire(f.contentDocument); theme(document.documentElement.dataset.theme || "dark"); };
     main.append(f);
   }
 }
@@ -42,7 +79,7 @@ async function usage() {
     const s = await (await fetch("/api/llm/stats")).json();
     const box = document.getElementById("usage");
     if (s.provider === "mock") { box.textContent = "Offline mode: no AI key set"; return; }
-    box.replaceChildren(Object.assign(document.createElement("strong"), { textContent: "● " + s.model.split("/").pop() }),
+    box.replaceChildren(Object.assign(document.createElement("strong"), { textContent: s.model.split("/").pop() }),
       document.createTextNode(`${s.calls_today} AI calls today · $${s.cost_today_usd.toFixed(4)} of $${s.daily_cap_usd.toFixed(2)}`
         + (s.p50_latency_ms ? ` · ${(s.p50_latency_ms / 1000).toFixed(1)}s typical` : "")));
   } catch {}  // the stats strip is decoration; the app works without it

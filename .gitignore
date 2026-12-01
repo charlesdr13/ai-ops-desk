@@ -7,3 +7,7 @@ __pycache__/
 
 # cstack scratch (transcripts, gate output, hook state)
 .charles/
+
+# impeccable runtime (review screenshots, decision mockups)
+.impeccable/review/
+.impeccable/mocks/

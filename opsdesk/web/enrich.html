@@ -4,24 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Enrichment</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <style>.scroll { overflow-x: auto; } .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }</style>
+  <style>#detail > h3 { margin-top: var(--s6); } #rerun { margin-bottom: var(--s3); }</style>
 </head>
 <body>
 <div class="page">
-  <h2>Lead enrichment</h2>
+  <header class="page-head">
+    <div><h1>Lead enrichment</h1><p>Upload a CSV of company domains. AI adds the company, industry, mail provider and a fit score for your ideal customer.</p></div>
+  </header>
   <form class="card" id="up">
     <div class="row"><input type="file" name="file" accept=".csv" required>
       <input name="name" placeholder="Batch name"></div>
     <div class="row"><textarea name="icp" rows="2" placeholder="Ideal customer profile (what a good fit looks like)" style="flex:1;min-width:14rem"></textarea>
       <button>Upload CSV</button></div>
     <p class="muted">CSV with a <code>domain</code> column and an optional <code>company</code> column.</p>
-    <p id="err" class="error"></p>
+    <p id="err" class="error" role="alert"></p>
   </form>
-  <h3>Batches</h3>
+  <h2>Batches</h2>
   <div class="scroll"><table id="batches"></table></div>
   <div id="detail"></div>
 </div>
+<script src="/fmt.js"></script>
 <script>
 let cur = null;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -43,10 +49,10 @@ async function loadDetail(id) {
   document.getElementById("detail").innerHTML =
     `<h3>${esc(b.name)}</h3><p class="muted">ICP: ${esc(b.icp) || "none"}</p>` +
     (todo ? `<button class="secondary" id="rerun">Run again (skips done rows)</button>` : "") +
-    `<div class="scroll"><table><tr><th>Fit</th><th>Domain</th><th>Company</th><th>Industry</th><th>Mail</th><th>Summary</th><th>Status</th></tr>` +
-    b.rows.map(r => `<tr><td>${r.fit_score ?? ""}</td><td>${esc(r.domain)}</td><td>${esc(r.company_name)}</td>` +
+    `<div class="scroll"><table><tr><th class="num">Fit</th><th>Domain</th><th>Company</th><th>Industry</th><th>Mail</th><th>Summary</th><th>Status</th></tr>` +
+    b.rows.map(r => `<tr><td class="num">${r.fit_score ?? ""}</td><td>${esc(r.domain)}</td><td>${esc(r.company_name)}</td>` +
       `<td>${esc(r.industry)}</td><td>${esc(r.mail_provider)}</td><td title="${esc(r.fit_reason)}">${esc(r.summary)}</td>` +
-      `<td>${esc(r.status)}${r.error ? ": " + esc(r.error) : ""}</td></tr>`).join("") + "</table></div>";
+      `<td>${fmt.pill(r.status)}${r.error ? " " + esc(r.error) : ""}</td></tr>`).join("") + "</table></div>";
   const btn = document.getElementById("rerun");
   if (btn) btn.onclick = () => fetch(`${API}/${id}/run`, {method: "POST"}).then(loadBatches);
 }

@@ -4,30 +4,41 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reports</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .cols { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; }
-    @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
-    #list a { display: block; padding: .3rem 0; }
+    .cols { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s4); align-items: start; }
+    @media (max-width: 700px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+    .cols > .card:first-child { padding: var(--s2); }
+    #list a { display: block; padding: 6px var(--s2); border-radius: var(--r); color: var(--text); }
+    #list a:hover { background: var(--hover); text-decoration: none; }
+    #list .muted { padding: var(--s2); }
+    #view { max-width: 75ch; }
+    @media (max-width: 700px) { #list { min-height: 8rem; } }
   </style>
 </head>
 <body>
 <div class="page">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">
-    <h1>Reports</h1><button id="run">Run now</button>
-  </div>
+  <header class="page-head">
+    <div><h1>Reports</h1><p>A daily digest across every module, with a short AI summary of the day.</p></div>
+    <div class="actions"><button id="run">Run now</button></div>
+  </header>
   <div class="cols">
     <div class="card"><div id="list"></div></div>
     <div class="card" id="view"><p class="muted">Pick a report.</p></div>
   </div>
 </div>
+<script src="/fmt.js"></script>
 <script>
 const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
 // the digest only uses "# ", "## ", "- " lines and plain paragraphs
+const human = s => s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, fmt.day).replace(/\b[a-z]+(?:_[a-z]+)+\b/g, fmt.label).replace(/^- ([a-z][a-z ]*):/gm, (_, k) => "- " + fmt.label(k) + ":");  // 2026-11-30 -> Nov 30, not_now -> Not now
 function md(text) {
   let out = "", inList = false;
-  for (const line of text.split("\n")) {
+  for (const line of human(text).split("\n")) {
     if (inList && !line.startsWith("- ")) { out += "</ul>"; inList = false; }
     if (line.startsWith("## ")) out += `<h3>${esc(line.slice(3))}</h3>`;
     else if (line.startsWith("# ")) out += `<h2>${esc(line.slice(2))}</h2>`;
@@ -48,7 +59,7 @@ async function load(openFirst) {
   for (const r of rs) {
     const a = document.createElement("a");
     a.href = "#";
-    a.textContent = `${r.day} (#${r.id})`;
+    a.textContent = fmt.day(r.day); a.title = "Report #" + r.id;
     a.onclick = e => { e.preventDefault(); open(r.id); };
     document.getElementById("list").append(a);
   }

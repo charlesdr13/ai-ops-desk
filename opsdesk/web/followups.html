@@ -4,15 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Follow-ups</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .scroll { overflow-x: auto; }
-    .stack > * + * { margin-top: 1rem; }
-    form.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .stack > * + * { margin-top: var(--s4); }
+    .stack > .page-head + * { margin-top: 0; }
+    #seqs, #enr, #qs { min-height: 132px; }  /* a header and two rows, so loading does not push later sections down */
+    @media (max-width: 720px) { #seqs, #enr { min-height: 190px; } }  /* rows wrap taller on a phone */
   </style>
 </head>
 <body>
 <div class="page stack">
+  <header class="page-head">
+    <div><h1>Follow-ups</h1><p>Email and SMS sequences that chase quiet contacts. A quote viewed and not accepted gets enrolled on its own.</p></div>
+  </header>
   <section class="card"><h2>Sequences</h2><div id="seqs" class="scroll"></div></section>
   <section class="card"><h2>Enrolled contacts</h2><div id="enr" class="scroll"></div></section>
   <section class="card">
@@ -23,13 +30,14 @@
       <input name="name" placeholder="Name" required>
       <input name="email" type="email" placeholder="Email">
       <input name="phone" placeholder="Phone" size="12">
-      <select name="status"><option>sent</option><option>viewed</option><option>accepted</option><option>declined</option></select>
+      <select name="status" aria-label="Quote status"><option>sent</option><option>viewed</option><option>accepted</option><option>declined</option></select>
       <button>Save quote</button>
     </form>
-    <p id="err" class="muted"></p>
+    <p id="err" class="error" role="alert"></p>
     <div id="qs" class="scroll"></div>
   </section>
 </div>
+<script src="/fmt.js"></script>
 <script>
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const table = (head, rows) => rows.length
@@ -41,12 +49,12 @@ const api = p => fetch("/api/followups/" + p).then(r => r.json());
 async function load() {
   const [seqs, enr, qs] = await Promise.all([api("sequences"), api("enrollments"), api("quotes")]);
   document.getElementById("seqs").innerHTML = table(["Sequence", "Trigger", "Steps"], seqs.map(s =>
-    [esc(s.name), esc(s.trigger), s.steps.map(x => `day ${x.day_offset} ${esc(x.channel)}`).join(", ")]));
+    [esc(s.name), esc(fmt.label(s.trigger)), s.steps.map(x => `Day ${x.day_offset} ${esc(x.channel)}`).join(", ")]));
   document.getElementById("enr").innerHTML = table(["Contact", "Sequence", "Status", "Next step", "Due"], enr.map(e =>
-    [esc(e.name), esc(e.sequence), esc(e.status + (e.stop_reason ? " (" + e.stop_reason + ")" : "")),
-     esc(e.next_channel || "-"), esc(e.next_due || "-")]));
+    [esc(e.name), esc(e.sequence), fmt.pill(e.status) + (e.stop_reason ? ` <span class="muted">${esc(fmt.label(e.stop_reason))}</span>` : ""),
+     esc(e.next_channel ? fmt.label(e.next_channel) : "-"), `<span class="nowrap">${esc(fmt.when(e.next_due))}</span>`]));
   document.getElementById("qs").innerHTML = table(["Ref", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
-    [esc(q.ref), esc(q.name), esc(q.status), esc(q.viewed_at || "-"), esc(q.amount)]));
+    [esc(q.ref), esc(q.name), fmt.pill(q.status), `<span class="nowrap">${esc(fmt.when(q.viewed_at))}</span>`, `<span class="nowrap">${esc(fmt.money(q.amount))}</span>`]));
 }
 
 document.getElementById("qf").onsubmit = async ev => {

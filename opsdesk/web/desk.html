@@ -4,79 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Desk</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <style>
-    .hero { max-width: 760px; margin-bottom: var(--s5); }
-    .eyebrow { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); color: var(--ok); font-weight: var(--w-strong); margin-bottom: var(--s3); }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgb(31 122 77 / .15); }
-    .hero h1 { font-size: clamp(24px, 3.4vw, 34px); margin-bottom: var(--s3); }
-    .hero p { font-size: var(--fs-md); color: var(--muted); max-width: 640px; }
-    .ask textarea { width: 100%; min-height: 84px; font-size: var(--fs-md); resize: vertical; padding: var(--s3); }
-    .ask .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }
-    .ask .bar .grow { flex: 1; }
-    .chip { min-height: 30px; padding: 2px 10px; font-size: var(--fs-sm); font-weight: 450; }
-    .run { margin-top: var(--s4); }
-    .run-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); align-items: baseline; }
-    .run-head h2 { margin: 0; }
-    .sum { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
-    .steps { list-style: none; margin: var(--s4) 0 0; padding: 0; }
-    .step { position: relative; padding: 0 0 var(--s4) 30px; animation: rise .25s ease-out both; }
-    .step::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
-    .step:last-child::before { display: none; }
-    .step .ico { position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
-      font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
-    .step.wait .ico { background: var(--warn); }
-    .step.ok .ico { background: var(--ok); }
-    .step.bad .ico { background: var(--danger); }
-    .step.busy .ico { background: var(--faint); animation: pulse 1s ease-in-out infinite; }
-    .step h3 { font-size: var(--fs); margin: 0 0 2px; }
-    .step p { margin: 0 0 var(--s1); }
-    .meta { display: inline-flex; flex-wrap: wrap; gap: var(--s1); margin-top: 2px; }
-    .meta span { font: 500 var(--fs-xs)/1 var(--mono); padding: 4px 6px; border-radius: var(--r-sm); background: var(--control); color: var(--muted); font-variant-numeric: tabular-nums; }
-    .doc { white-space: pre-wrap; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid var(--accent);
-      border-radius: var(--r); padding: var(--s3) var(--s4); margin: var(--s2) 0; font-size: var(--fs); max-height: 360px; overflow: auto; }
-    .gatebar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); }
-    .answer { font-size: var(--fs-md); color: var(--heading); background: rgb(31 122 77 / .07); border: 1px solid rgb(31 122 77 / .25);
-      border-radius: var(--r); padding: var(--s3) var(--s4); margin-top: var(--s1); }
-    details.queue { margin-top: var(--s5); }
-    details.queue summary { cursor: pointer; color: var(--muted); font-weight: var(--w-strong); }
-    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin: 1rem 0; }
-    .col { padding: var(--s3); }
-    .col h3 { font-size: .8rem; margin: 0 0 .5rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-    .tk { display: block; width: 100%; text-align: left; margin-bottom: .4rem; padding: .4rem .5rem; font-size: .85rem; font-weight: 450; }
-    @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
-    @keyframes pulse { 50% { opacity: .35; } }
-    @media (prefers-reduced-motion: reduce) { .step, .step.busy .ico { animation: none; } }
-    @media (max-width: 800px) { .board { grid-template-columns: 1fr; } }
-  </style>
 </head>
 <body>
 <div class="page">
-  <header class="hero">
-    <div class="eyebrow"><span class="live-dot"></span><span id="engine">Live AI</span></div>
-    <h1>Describe a problem in your business. Watch AI agents fix it.</h1>
-    <p>A router picks the right agent. The agent writes a deliverable you could use today. Nothing is saved until a human approves it. Every AI call shows its model, tokens, cost and time.</p>
-    <p><a href="https://github.com/charlesdr13" target="_blank" rel="noopener">I build systems like this for founders: chatbots, AI agents and automations →</a></p>
-  </header>
+  <div class="desk-grid">
+    <div>
+      <header class="hero">
+        <h1>I build AI agents that do real work. Try one on your business.</h1>
+        <p>Describe a problem in your business. A router picks the right agent, the agent drafts something you could use today, and nothing is saved until you approve it.</p>
+        <p class="hire-line"><a data-hire target="_blank" rel="noopener">Want one for your business? Hire me to build it</a></p>
+      </header>
 
-  <form class="card ask" id="form">
-    <label for="text" class="muted">Your problem, in one or two sentences</label>
-    <textarea id="text" maxlength="2000" placeholder="e.g. We run 3 dental clinics and 20% of patients no-show." required></textarea>
-    <div class="bar">
-      <span class="muted">Or try:</span>
-      <span id="examples" class="bar" style="margin:0"></span>
-      <span class="grow"></span>
-      <button id="go">Run it</button>
+      <form class="card ask" id="form">
+        <label for="text">Your problem, in one or two sentences</label>
+        <textarea id="text" maxlength="2000" placeholder="e.g. We run 3 dental clinics and 20% of patients no-show." required></textarea>
+        <div class="bar">
+          <span class="muted">Or try:</span>
+          <span id="examples" class="bar"></span>
+          <span class="grow"></span>
+          <span class="hint"><kbd id="mod">Ctrl</kbd> + <kbd>Enter</kbd></span>
+          <button id="go">Run it</button>
+        </div>
+      </form>
     </div>
-  </form>
 
-  <section class="card run" id="run" hidden aria-live="polite"></section>
+    <div class="stage">
+      <div class="stage-head">
+        <h2>Live run</h2>
+        <span class="live"><span class="live-dot"></span><span id="engine">Live AI</span></span>
+      </div>
+      <section class="card run" id="run" hidden aria-live="polite"></section>
+      <div class="card stage-empty">
+        <h3>What happens when you run it</h3>
+        <ol class="steps">
+          <li class="step"><span class="ico"></span><h3>A router reads your request</h3><p class="muted">It picks the agent and the priority in one AI call.</p></li>
+          <li class="step"><span class="ico"></span><h3>The agent thinks and drafts</h3><p class="muted">A deliverable you could use today: a plan, an email, a reply.</p></li>
+          <li class="step"><span class="ico"></span><h3>It waits for your approval</h3><p class="muted">AI never saves data on its own. You approve or reject it here.</p></li>
+          <li class="step"><span class="ico"></span><h3>You get the answer</h3><p class="muted">Every AI call shows its model, tokens, cost and time.</p></li>
+        </ol>
+      </div>
+    </div>
+  </div>
 
   <details class="queue" id="queue">
     <summary>Desk queue: every ticket, by status</summary>
     <div class="board" id="board"></div>
   </details>
 </div>
+<script src="/fmt.js"></script>
 <script>
 const EXAMPLES = [
   ["Dental no-shows", "We run 3 dental clinics and about 20% of patients no-show. Fix it."],
@@ -89,6 +68,7 @@ const AGENT = { ops: "Operations", copy: "Copy", research: "Research", support: 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" });
 const parse = s => { try { return JSON.parse(s); } catch { return s; } };
+if (/Mac|iPhone|iPad/.test(navigator.platform)) $("mod").textContent = "⌘";
 let open = Number(sessionStorage.getItem("desk.open")) || null, startedAt = {}, deciding = false, scrolledTo = null;
 
 EXAMPLES.forEach(([label, text]) => {
@@ -122,8 +102,9 @@ async function decide(aid, verb) {
 }
 
 async function showRun() {
-  if (!open) return;
-  const r = await fetch("/api/desk/tickets/" + open);
+  const id = open;  // only the visitor's own run: on a public demo another visitor's text must never lead the page
+  if (!id) return;
+  const r = await fetch("/api/desk/tickets/" + id);
   if (!r.ok) { open = null; $("run").hidden = true; return; }
   const t = await r.json();
   const calls = (t.calls || []).filter(c => c.ok), routes = calls.filter(c => c.purpose === "desk.route"), steps = calls.filter(c => c.purpose === "desk.step");
@@ -159,6 +140,9 @@ async function showRun() {
   });
   if (t.status === "queued" || t.status === "working")
     list.append(step("busy", "…", t.status === "queued" ? "Routing your request" : "Agent is working"));
+  // a step that is past is done: only the last one of an unfinished run keeps the idle look
+  const over = t.status === "done" || t.status === "failed", kids = [...list.children];
+  kids.forEach((li, i) => { if (li.classList.length === 1 && (over || i < kids.length - 1)) li.classList.add("ok"); });
 
   const cost = calls.reduce((s, c) => s + (c.cost_usd || 0), 0);
   const tm = startedAt[t.id];  // only the visitor's own runs get a stopwatch
