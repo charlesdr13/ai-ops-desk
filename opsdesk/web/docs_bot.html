@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs bot</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+    .log { height: 280px; overflow: auto; margin-bottom: .5rem; }
+    .msg { margin: .25rem 0; padding: .4rem .6rem; border-radius: 8px; background: var(--bg); }
+    .msg.user { background: #eef3fe; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .5rem 0; }
+    .row input { flex: 1; min-width: 8rem; }
+    pre { white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <h2>Docs bot</h2>
+  <div class="cols">
+    <section class="card">
+      <h3>Knowledge bases</h3>
+      <div class="row"><input id="newkb" placeholder="new-kb-name"><button id="mk">Create</button></div>
+      <table><tbody id="kbs"></tbody></table>
+      <h3>Add documents to <span id="cur">-</span></h3>
+      <div class="row"><input id="file" type="file" accept=".md,.txt,.csv" multiple></div>
+      <textarea id="paste" rows="4" placeholder="...or paste text" style="width:100%"></textarea>
+      <div class="row"><button id="add" class="secondary">Add pasted text</button><span id="msg" class="muted"></span></div>
+      <p class="muted">FAQ files: a .csv with <code>question,answer</code> columns.</p>
+    </section>
+    <section class="card">
+      <h3>Chat</h3>
+      <div class="log" id="log"></div>
+      <form class="row" id="form"><input id="q" placeholder="Ask a question" autocomplete="off"><button>Ask</button></form>
+      <h3>Embed on your site</h3>
+      <pre class="muted" id="snip"></pre>
+      <button class="secondary" id="copy">Copy snippet</button>
+    </section>
+    <section class="card">
+      <h3>Human handoffs</h3>
+      <table><tbody id="hand"></tbody></table>
+    </section>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id), api = "/api/docs_bot";
+let kb = "", sid = "web-" + Math.random().toString(36).slice(2, 8);
+const j = (url, opt) => fetch(api + url, opt).then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail); }));
+const post = (url, body) => j(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function say(who, text, sources) {
+  const m = el("div", text, "msg " + who);
+  if (sources && sources.length) m.append(el("div", "Sources: " + sources.map(c => "[" + c.id + "] " + c.source + ': "' + c.text.slice(0, 90) + '..."').join("; "), "muted"));
+  $("log").append(m); $("log").scrollTop = 1e6;
+}
+function pick(name) {
+  kb = name; $("cur").textContent = name || "-"; $("log").innerHTML = "";
+  $("snip").textContent = name ? '<script src="' + location.origin + api + "/" + name + '/widget.js"><\/script>' : "";
+  loadKbs();
+}
+function loadKbs() {
+  j("/kbs").then(list => {
+    $("kbs").innerHTML = "";
+    if (!kb && list.length) return pick(list[0].name);
+    list.forEach(k => {
+      const tr = document.createElement("tr"), pickBtn = el("button", k.name, k.name === kb ? "" : "secondary"), del = el("button", "Delete", "secondary");
+      pickBtn.onclick = () => pick(k.name);
+      del.onclick = () => confirm("Delete " + k.name + "?") && j("/" + k.name, { method: "DELETE" }).then(() => { if (kb === k.name) kb = ""; pick(kb); });
+      const a = document.createElement("td"), b = el("td", k.chunks + " chunks"), c = document.createElement("td");
+      a.append(pickBtn); c.append(del); tr.append(a, b, c); $("kbs").append(tr);
+    });
+  });
+}
+function loadHandoffs() {
+  j("/handoffs").then(list => {
+    $("hand").innerHTML = "";
+    if (!list.length) { const tr = document.createElement("tr"); tr.append(el("td", "None yet.", "muted")); $("hand").append(tr); }
+    list.forEach(h => { const tr = document.createElement("tr"); tr.append(el("td", h.kb), el("td", h.question), el("td", h.created_at.slice(0, 16))); $("hand").append(tr); });
+  });
+}
+function upload(name, text) {
+  if (!kb) return ($("msg").textContent = "Create or pick a knowledge base first.");
+  post("/" + kb + "/docs", { name, text }).then(r => { $("msg").textContent = name + ": " + r.chunks + " chunks"; loadKbs(); })
+    .catch(e => $("msg").textContent = e.message);
+}
+$("mk").onclick = () => post("/kbs", { name: $("newkb").value }).then(r => { $("newkb").value = ""; pick(r.name); }).catch(e => $("msg").textContent = e.message);
+$("add").onclick = () => { upload("pasted-" + Date.now() + ".txt", $("paste").value); $("paste").value = ""; };
+$("file").onchange = e => { [...e.target.files].forEach(f => f.text().then(t => upload(f.name, t))); e.target.value = ""; };
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (!q || !kb) return;
+  $("q").value = ""; say("user", q);
+  post("/" + kb + "/ask", { question: q, session_id: sid }).then(r => { say("bot", r.answer, r.citations); if (r.handoff_id) loadHandoffs(); })
+    .catch(err => say("bot", "Error: " + err.message));
+};
+$("copy").onclick = () => navigator.clipboard.writeText($("snip").textContent);
+loadKbs(); loadHandoffs();
+</script>
+</body>
+</html>
