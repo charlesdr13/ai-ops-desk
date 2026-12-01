@@ -44,5 +44,4 @@ class Settings:
         return type(default)(raw)
 
 
-load_env()
 settings = Settings()

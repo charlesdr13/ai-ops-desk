@@ -123,6 +123,9 @@ def send_reply(reply_id: int) -> dict:
         raise ValueError("already sent")
     try:
         outbox_id = outbox.send("email", r["from_addr"], subject, r["draft"], ref=f"reply:{reply_id}")
+        failed = conn.execute("SELECT error FROM outbox WHERE id=? AND status='error'", (outbox_id,)).fetchone()
+        if failed:  # outbox records delivery errors instead of raising
+            raise RuntimeError(f"send failed: {failed[0]}")
     except Exception:
         conn.execute("UPDATE replies SET status=? WHERE id=?", (r["status"], reply_id))
         raise

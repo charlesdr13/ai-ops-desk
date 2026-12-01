@@ -37,6 +37,9 @@ async def _serve():
 
 
 def main() -> None:
+    from opsdesk.config import load_env
+
+    load_env()
     load_modules()  # importing the modules registers their tools
     migrate()
     anyio.run(_serve)

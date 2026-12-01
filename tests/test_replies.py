@@ -111,3 +111,16 @@ def test_concurrent_sends_deliver_once_and_failed_send_restores_status(monkeypat
     with pytest.raises(RuntimeError):
         replies.send_reply(r2["id"])
     assert replies.get(r2["id"])["status"] == "needs_answer"
+
+
+def test_real_smtp_failure_keeps_reply_unsent(monkeypatch):
+    import smtplib
+    monkeypatch.setenv("SMTP_HOST", "smtp.invalid")
+
+    def refuse(*a, **k):
+        raise ConnectionRefusedError("smtp down")
+    monkeypatch.setattr(smtplib, "SMTP", refuse)
+    r = replies.ingest(replies.Inbound(from_addr="b@x.example", body="Sounds good, book a demo", thread_id="t2"))
+    with pytest.raises(RuntimeError, match="send failed"):
+        replies.send_reply(r["id"])
+    assert replies.get(r["id"])["status"] == "needs_answer"

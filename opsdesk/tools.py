@@ -76,8 +76,8 @@ def _claim(conn, action_id: int, old: str, new: str) -> None:
 def approve(action_id: int, approver: str) -> dict:
     conn = connect()
     row = _load(conn, action_id, "pending")
+    t = _tools[row["tool"]]  # before the claim, so an unknown tool leaves the action pending
     _claim(conn, action_id, "pending", "running")  # a concurrent approve loses here and never runs the tool
-    t = _tools[row["tool"]]
     try:
         result = t.fn(t.params.model_validate_json(row["args"]))
     except Exception as e:

@@ -1,5 +1,6 @@
 import argparse
 
+from opsdesk.config import load_env
 from opsdesk.db import connect, migrate
 from opsdesk.registry import load_modules
 
@@ -37,6 +38,7 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     a = p.parse_args()
+    load_env()  # only the CLI reads .env, so tests and imports never pick it up
     if a.cmd == "serve":
         import uvicorn
 

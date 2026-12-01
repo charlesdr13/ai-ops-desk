@@ -92,10 +92,13 @@ def build(day: str) -> int:
     return rid
 
 
-def tick(today: str | None = None) -> None:
+def _report_day(today: str | None = None) -> str:
     # the previous full UTC day, so all of that day's LLM calls and errors are in the report
-    day = (date.fromisoformat(today) if today else datetime.now(UTC).date()) - timedelta(days=1)
-    day = day.isoformat()
+    return ((date.fromisoformat(today) if today else datetime.now(UTC).date()) - timedelta(days=1)).isoformat()
+
+
+def tick(today: str | None = None) -> None:
+    day = _report_day(today)
     if not connect().execute("SELECT 1 FROM reports WHERE day=?", (day,)).fetchone():
         build(day)
 
@@ -107,7 +110,7 @@ def list_reports():
 
 @router.post("/run")
 def run():
-    return {"id": build(datetime.now(UTC).date().isoformat())}
+    return {"id": build(_report_day())}  # same full day as tick, so a manual run never blocks it
 
 
 @router.get("/{rid}")

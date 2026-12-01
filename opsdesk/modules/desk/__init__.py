@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS desk_notes (
     id INTEGER PRIMARY KEY, ticket_id INTEGER, text TEXT NOT NULL, created_at TEXT);
 """
 MAX_STEPS = 4
-CHECK_S = 3  # seconds between approval checks
-MAX_CHECKS = 1200  # about an hour, then the ticket fails instead of polling forever
+CHECK_S = 3  # seconds between approval checks while someone is likely watching
+SLOW_CHECK_S, FAST_CHECKS = 30, 100  # after ~5 min, check every 30s; never time out (approval can come any time)
 
 AGENTS = {
     "ops": "You run internal operations: notes, logs, bookkeeping.",
@@ -199,10 +199,7 @@ def check_job(payload: dict) -> None:
     a = connect().execute("SELECT * FROM pending_actions WHERE id=?", (payload["action_id"],)).fetchone()
     if a["status"] in ("pending", "running"):
         n = payload["n"] + 1
-        if n > MAX_CHECKS:
-            _fail(tid, "approval timed out")
-            return
-        jobs.enqueue("desk.check", {**payload, "n": n}, _later(CHECK_S))
+        jobs.enqueue("desk.check", {**payload, "n": n}, _later(CHECK_S if n <= FAST_CHECKS else SLOW_CHECK_S))
     elif a["status"] in ("approved", "rolled_back"):
         result = json.loads(a["result"])
         _event(tid, "tool_result", result)

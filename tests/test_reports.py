@@ -82,3 +82,13 @@ def test_api_run_list_and_get():
     assert [r["id"] for r in client.get("/api/reports").json()] == [rid]
     assert client.get(f"/api/reports/{rid}").json()["body"].startswith("# Daily digest ")
     assert client.get("/api/reports/999").status_code == 404
+
+
+def test_manual_run_does_not_block_the_daily_build():
+    from datetime import UTC, datetime, timedelta
+    client = TestClient(create_app())
+    client.post("/api/reports/run")
+    reports.tick((datetime.now(UTC).date() + timedelta(days=1)).isoformat())
+    days = [r[0] for r in connect().execute("SELECT day FROM reports ORDER BY day")]
+    yesterday = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+    assert days == [yesterday, datetime.now(UTC).date().isoformat()]

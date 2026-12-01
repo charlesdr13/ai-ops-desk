@@ -3,3 +3,5 @@
 *.db
 .git
 .charles
+*.db-wal
+*.db-shm

@@ -134,3 +134,18 @@ def test_seed_is_idempotent(client):
     desk.seed(connect())
     desk.seed(connect())
     assert connect().execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 2
+
+
+def test_approval_after_a_long_wait_still_resumes_the_ticket(client):
+    tid = client.post("/api/desk/requests", json={"text": "log this"}).json()["ticket_id"]
+    jobs.run_pending()
+    connect().execute("UPDATE jobs SET payload=json_set(payload,'$.n',5000), run_at='2000-01-01T00:00:00+00:00' "
+                      "WHERE kind='desk.check' AND status='queued'")
+    jobs.run_pending()
+    assert ticket(tid)["status"] == "waiting_approval"
+    run_at = connect().execute("SELECT run_at FROM jobs WHERE kind='desk.check' AND status='queued'").fetchone()[0]
+    assert (datetime.fromisoformat(run_at) - datetime.now(UTC)).total_seconds() > desk.CHECK_S + 1  # slowed down
+    tools.approve(connect().execute("SELECT id FROM pending_actions").fetchone()[0], "human")
+    connect().execute("UPDATE jobs SET run_at='2000-01-01T00:00:00+00:00' WHERE kind='desk.check' AND status='queued'")
+    jobs.run_pending()
+    assert ticket(tid)["status"] == "done"
