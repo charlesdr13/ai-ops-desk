@@ -10,6 +10,7 @@ dependencies = [
     "pydantic>=2",
     "dnspython",
     "mcp",
+    "python-multipart>=0.0.34",
 ]
 
 [dependency-groups]

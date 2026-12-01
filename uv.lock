@@ -515,6 +515,7 @@ dependencies = [
     { name = "httpx" },
     { name = "mcp" },
     { name = "pydantic" },
+    { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -530,6 +531,7 @@ requires-dist = [
     { name = "httpx" },
     { name = "mcp" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "uvicorn", extras = ["standard"] },
 ]
 
