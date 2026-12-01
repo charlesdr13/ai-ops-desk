@@ -25,3 +25,7 @@ Grill waived: small, off by default, no money or auth change; one isolated revie
 - [x] **R6** The published repo's full history names no employer, client or employer product, and has no key-shaped strings. — logged-out clone of github.com/charlesdr13/ai-ops-desk: 34 commits, 0 hits for the employer names in files or messages, 0 key-shaped strings; old history kept only in the private ai-ops-desk-private repo
 
 Review: 2 required/critical findings unproven (chunked+length gets 413; reset tables have no ledger or FTS), 1 test gap fixed, 1 nit fixed (failed reset no longer stops the worker).
+
+## Run outcome — 2026-12-01
+
+Public demo mode shipped; public repo with clean history
