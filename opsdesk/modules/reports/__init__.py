@@ -1,10 +1,10 @@
 """Daily digest across every module's tables, with a short AI summary, sent through the outbox."""
-import os
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
 
 from opsdesk import outbox
+from opsdesk.config import settings
 from opsdesk.db import connect, now
 from opsdesk.llm import LLMError, complete_text
 
@@ -37,10 +37,8 @@ def _tickets(conn, day):
 
 def _replies(conn, day):
     if _has(conn, "replies", "category", "status"):
-        # guess at "still needs an answer": anything not yet sent or closed out
-        waiting = "status NOT IN ('sent','answered','done','closed','dismissed','skipped')"
         lines = [f"- {c}: {n}" for c, n in _counts(conn, "replies", "category")] or ["- none"]
-        n = conn.execute(f"SELECT COUNT(*) FROM replies WHERE {waiting}").fetchone()[0]
+        n = conn.execute(f"SELECT COUNT(*) FROM replies WHERE status='needs_answer'").fetchone()[0]
         return lines + [f"- still need an answer: {n}"]
 
 
@@ -51,11 +49,8 @@ def _enrich(conn, day):
 
 
 def _followups(conn, day):
-    if _has(conn, "followup_sends"):
-        n = conn.execute("SELECT COUNT(*) FROM followup_sends").fetchone()[0]
-    else:
-        n = conn.execute("SELECT COUNT(*) FROM outbox WHERE ref LIKE 'followup%'").fetchone()[0]
-    return [f"- sent: {n}"]
+    if _has(conn, "fu_sent"):
+        return [f"- sent: {conn.execute('SELECT COUNT(*) FROM fu_sent').fetchone()[0]}"]
 
 
 def _approvals(conn, day):
@@ -66,7 +61,7 @@ def _approvals(conn, day):
 def _llm(conn, day):
     n, bad = conn.execute(
         "SELECT COUNT(*), COALESCE(SUM(ok=0), 0) FROM llm_calls WHERE created_at LIKE ?", (day + "%",)).fetchone()
-    return [f"- calls today: {n}", f"- errors today: {bad}"]
+    return [f"- calls: {n}", f"- errors: {bad}"]
 
 
 SECTIONS = [("Tickets", _tickets), ("Replies", _replies), ("Enrichment", _enrich),
@@ -92,13 +87,15 @@ def build(day: str) -> int:
     body = digest(conn, day)
     rid = conn.execute("INSERT INTO reports (day, body, created_at) VALUES (?,?,?)", (day, body, now())).lastrowid
     subject = f"Daily digest {day}"
-    outbox.send("email", os.environ.get("REPORT_EMAIL_TO", "ops@example.com"), subject, body, ref=f"report:{rid}")
+    outbox.send("email", settings.REPORT_EMAIL_TO, subject, body, ref=f"report:{rid}")
     outbox.send("telegram", "", subject, body, ref=f"report:{rid}")
     return rid
 
 
 def tick(today: str | None = None) -> None:
-    day = today or datetime.now(UTC).date().isoformat()
+    # the previous full UTC day, so all of that day's LLM calls and errors are in the report
+    day = (date.fromisoformat(today) if today else datetime.now(UTC).date()) - timedelta(days=1)
+    day = day.isoformat()
     if not connect().execute("SELECT 1 FROM reports WHERE day=?", (day,)).fetchone():
         build(day)
 

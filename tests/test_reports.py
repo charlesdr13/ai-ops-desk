@@ -2,14 +2,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from opsdesk.app import create_app
+from opsdesk import tools
 from opsdesk.db import connect
-from opsdesk.modules import reports
+from opsdesk.modules import desk, replies, reports
 
 DAY = "2026-12-01"
 KEEP = {"jobs", "llm_calls", "pending_actions", "audit_log", "outbox", "reports"}
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def only_core_tables():
     # other installed modules create their tables in migrate(); these tests set up their own
     c = connect()
@@ -23,57 +24,55 @@ def n(table):
     return connect().execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
+@pytest.mark.usefixtures("only_core_tables")
 def test_digest_on_empty_db_skips_missing_modules():
     reports.tick(DAY)
     body = connect().execute("SELECT body FROM reports").fetchone()[0]
     assert reports.MOCK_SUMMARY in body
     assert "## Approvals\n- waiting for approval: 0" in body
-    assert "## LLM\n- calls today: 0" in body  # the summary call is logged after the counts
+    assert "## LLM\n- calls: 0" in body  # the summary call is logged after the counts
     assert "## Tickets" not in body and "## Replies" not in body and "## Enrichment" not in body
     assert n("outbox") == 2  # email + telegram, log-only
 
 
 def test_digest_reads_every_module_table():
     c = connect()
+    desk.seed(c)  # 2 done tickets
+    desk.new_request("hello", "web")  # 1 queued
+    replies.seed(c)  # 12 replies, 7 of them still needing an answer
+    b = c.execute("INSERT INTO enrich_batches (name) VALUES ('b')").lastrowid
+    for status in ("done", "done", "failed", "queued"):
+        c.execute("INSERT INTO enrich_rows (batch_id, domain, status) VALUES (?,?,?)", (b, f"{status}.example", status))
+    c.execute("INSERT INTO fu_sent (enrollment_id, step_id, sent_at) VALUES (1, 1, 'x'), (1, 2, 'x')")
+    tools.call_tool("desk.create_note", {"text": "n"}, "t")  # one pending action
     c.executescript("""
-        CREATE TABLE tickets (id INTEGER PRIMARY KEY, status TEXT);
-        INSERT INTO tickets (status) VALUES ('open'), ('open'), ('closed');
-        CREATE TABLE replies (id INTEGER PRIMARY KEY, category TEXT, status TEXT);
-        INSERT INTO replies (category, status) VALUES ('interested', 'new'), ('interested', 'sent'), ('no', 'new');
-        CREATE TABLE enrich_rows (id INTEGER PRIMARY KEY, status TEXT);
-        INSERT INTO enrich_rows (status) VALUES ('done'), ('done'), ('failed'), ('queued');
-        INSERT INTO pending_actions (tool, args, status) VALUES ('t', '{}', 'pending'), ('t', '{}', 'approved');
-        INSERT INTO llm_calls (purpose, provider, ok, created_at) VALUES ('x', 'mock', 1, '2026-12-01T01:00:00'),
-            ('x', 'openrouter', 0, '2026-12-01T02:00:00'), ('x', 'mock', 1, '2026-11-30T02:00:00');
-        INSERT INTO outbox (channel, ref, status) VALUES ('email', 'followup:1', 'logged');
+        INSERT INTO llm_calls (purpose, provider, ok, created_at) VALUES ('x', 'mock', 1, '2026-01-05T01:00:00'),
+            ('x', 'openrouter', 0, '2026-01-05T02:00:00'), ('x', 'mock', 1, '2026-01-04T02:00:00');
     """)
-    body = reports.digest(c, DAY)
-    assert "- closed: 1\n- open: 2" in body
-    assert "- interested: 2\n- no: 1\n- still need an answer: 2" in body
+    body = reports.digest(c, "2026-01-05")  # seeding logged LLM calls today, so use another day
+    assert "- done: 2\n- queued: 1" in body
+    assert "- still need an answer: 7" in body
     assert "- done: 2\n- failed: 1" in body
-    assert "## Follow-ups\n- sent: 1" in body
-    assert "- waiting for approval: 1" in body
-    assert "- calls today: 2\n- errors today: 1" in body
-
-
-def test_missing_column_skips_section_and_followup_sends_table_wins():
-    c = connect()
-    c.executescript("""
-        CREATE TABLE tickets (id INTEGER PRIMARY KEY);
-        CREATE TABLE followup_sends (id INTEGER PRIMARY KEY);
-        INSERT INTO followup_sends DEFAULT VALUES;
-        INSERT INTO followup_sends DEFAULT VALUES;
-    """)
-    body = reports.digest(c, DAY)
-    assert "## Tickets" not in body
     assert "## Follow-ups\n- sent: 2" in body
+    assert "- waiting for approval: 1" in body
+    assert "- calls: 2\n- errors: 1" in body
 
 
-def test_tick_builds_once_per_day():
-    reports.tick(DAY)
-    reports.tick(DAY)
-    assert n("reports") == 1 and n("outbox") == 2
+@pytest.mark.usefixtures("only_core_tables")
+def test_missing_column_skips_section():
+    connect().execute("CREATE TABLE tickets (id INTEGER PRIMARY KEY)")
+    assert "## Tickets" not in reports.digest(connect(), DAY)
+
+
+def test_tick_builds_previous_full_day_once():
+    connect().execute(
+        "INSERT INTO llm_calls (purpose, provider, ok, created_at) VALUES ('x', 'mock', 0, '2026-12-01T23:00:00')")
+    reports.tick("2026-12-02")  # just after midnight
     reports.tick("2026-12-02")
+    assert connect().execute("SELECT day FROM reports").fetchall()[0][0] == DAY
+    assert n("reports") == 1 and n("outbox") == 2
+    assert "- calls: 1\n- errors: 1" in connect().execute("SELECT body FROM reports").fetchone()[0]
+    reports.tick("2026-12-03")
     assert n("reports") == 2
 
 

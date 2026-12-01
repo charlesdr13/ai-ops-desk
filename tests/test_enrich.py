@@ -98,3 +98,9 @@ def test_seed_and_lookup_tool(client):
     got = tools.call_tool("enrich.lookup", {"domain": "https://Lumen-Analytics.example/"}, "agent")["result"]
     assert got["found"] and got["fit_score"] == 90
     assert tools.call_tool("enrich.lookup", {"domain": "nope.example"}, "agent")["result"] == {"found": False}
+
+
+def test_export_leaves_empty_cells_empty():
+    b = connect().execute("INSERT INTO enrich_batches (name) VALUES ('x')").lastrowid
+    connect().execute("INSERT INTO enrich_rows (batch_id, domain) VALUES (?, 'a.example')", (b,))
+    assert "'" not in enrich.export(b).body.decode()

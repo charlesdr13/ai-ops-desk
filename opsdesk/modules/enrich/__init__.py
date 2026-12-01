@@ -211,7 +211,7 @@ def export(batch_id: int):
     for r in _rows(batch_id):
         r["services"] = "; ".join(r["services"])
         # a leading = + - @ would run as a formula in a spreadsheet
-        w.writerow([("'" + v if isinstance(v, str) and v[:1] in "=+-@" else v) for v in (r[c] for c in COLUMNS)])
+        w.writerow([("'" + v if isinstance(v, str) and v and v[0] in "=+-@" else v) for v in (r[c] for c in COLUMNS)])
     return Response(out.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="enrich-{batch_id}.csv"'})
 

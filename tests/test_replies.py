@@ -83,3 +83,31 @@ def test_seed_covers_every_category():
     replies.seed(connect())
     replies.seed(connect())  # idempotent
     assert {r["category"] for r in rows("SELECT category FROM replies")} == set(replies.Category.__args__)
+
+
+def test_concurrent_sends_deliver_once_and_failed_send_restores_status(monkeypatch):
+    import threading
+    import time
+
+    from opsdesk import outbox
+    r = replies.ingest(replies.Inbound(from_addr="a@x.example", body="Sounds good, book a demo", thread_id="t"))
+    real = outbox.send
+    monkeypatch.setattr(outbox, "send", lambda *a, **k: (time.sleep(0.3), real(*a, **k))[1])
+    errs = []
+
+    def go():
+        try:
+            replies.send_reply(r["id"])
+        except ValueError as e:
+            errs.append(e)
+
+    ts = [threading.Thread(target=go) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len(rows("SELECT * FROM outbox")) == 1 and len(errs) == 1
+
+    r2 = replies.ingest(replies.Inbound(from_addr="b@x.example", body="Sounds good, book a demo", thread_id="t2"))
+    monkeypatch.setattr(outbox, "send", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("smtp down")))
+    with pytest.raises(RuntimeError):
+        replies.send_reply(r2["id"])
+    assert replies.get(r2["id"])["status"] == "needs_answer"

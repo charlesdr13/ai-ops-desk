@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     max_attempts INTEGER NOT NULL DEFAULT 3, error TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS pending_actions (
     id INTEGER PRIMARY KEY, tool TEXT NOT NULL, args TEXT NOT NULL, actor TEXT,
-    status TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected | failed | rolled_back
+    status TEXT NOT NULL DEFAULT 'pending',  -- pending | running | approved | rejected | failed | rolled_back
     result TEXT, error TEXT, decided_by TEXT, reason TEXT, created_at TEXT, decided_at TEXT);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY, action_id INTEGER, event TEXT, actor TEXT, detail TEXT, created_at TEXT);

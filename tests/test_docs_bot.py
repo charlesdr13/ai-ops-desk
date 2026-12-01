@@ -110,3 +110,19 @@ def test_answer_skips_headings_and_faq_question_lines():
     from opsdesk.modules.docs_bot import _best_sentence
     assert _best_sentence("Q: Do you offer a warranty?\nA: Repairs carry a 90 day warranty.", "Do you offer a warranty?") == "Repairs carry a 90 day warranty."
     assert _best_sentence("## Service area\nWe serve Riverton and Oakfield.", "Which areas do you serve?") == "We serve Riverton and Oakfield."
+
+
+def test_mock_confidence_on_seed_kb(client):
+    d.seed(connect())
+    for q in ("How much is the emergency call-out fee?", "Do you offer a warranty?", "Which areas do you serve?"):
+        assert d.ask("brightside", q, "s", record=False)["confident"], q
+    for q in ("How much does a car repair cost?", "Can you repair my car transmission?"):
+        assert not d.ask("brightside", q, "s")["confident"], q
+
+
+def test_chunks_deleted_elsewhere_do_not_crash(client):
+    c = connect()
+    d.add_doc(c, "k", "a.md", "Gutter cleaning costs 90 dollars.")
+    assert d.ask("k", "gutter cleaning", "s", record=False)["confident"]
+    c.execute("DELETE FROM docs_chunks")  # as another process would
+    assert not d.ask("k", "gutter cleaning", "s", record=False)["confident"]

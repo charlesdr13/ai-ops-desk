@@ -1,8 +1,10 @@
+from datetime import UTC, datetime
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from opsdesk import jobs, tools
+from opsdesk import jobs, llm, tools
 from opsdesk.db import connect
 from opsdesk.modules import desk
 
@@ -99,3 +101,36 @@ def test_undo_note_and_seed(client):
     assert connect().execute("SELECT COUNT(*) FROM desk_notes").fetchone()[0] == 0
     desk.seed(connect())
     assert len(client.get("/api/desk/tickets").json()) == 2
+
+
+def test_routing_failure_fails_ticket(client, monkeypatch):
+    def boom(*a, **k):
+        raise llm.LLMError("provider down")
+    monkeypatch.setattr(llm, "complete_json", boom)
+    tid = client.post("/api/desk/requests", json={"text": "hello"}).json()["ticket_id"]
+    jobs.run_pending()
+    assert ticket(tid)["status"] == "failed" and "provider down" in ticket(tid)["error"]
+    assert kinds(tid)[-1] == "error"
+
+
+def test_check_polls_fast_and_stops_when_action_not_pending(client):
+    tid = client.post("/api/desk/requests", json={"text": "log this"}).json()["ticket_id"]
+    jobs.run_pending()
+    aid = connect().execute("SELECT id FROM pending_actions").fetchone()[0]
+    due = lambda: connect().execute("UPDATE jobs SET run_at='2000-01-01T00:00:00+00:00' WHERE kind='desk.check' AND status='queued'")
+    for _ in range(25):  # long past the old 60s backoff cap
+        due()
+        jobs.run_pending()
+    run_at = connect().execute("SELECT run_at FROM jobs WHERE kind='desk.check' AND status='queued'").fetchone()[0]
+    assert (datetime.fromisoformat(run_at) - datetime.now(UTC)).total_seconds() <= desk.CHECK_S + 1
+    tools.reject(aid, "tester")
+    due()
+    jobs.run_pending()
+    assert ticket(tid)["status"] == "failed"
+    assert connect().execute("SELECT COUNT(*) FROM jobs WHERE kind='desk.check' AND status='queued'").fetchone()[0] == 0
+
+
+def test_seed_is_idempotent(client):
+    desk.seed(connect())
+    desk.seed(connect())
+    assert connect().execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 2
