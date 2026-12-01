@@ -213,3 +213,10 @@ def test_seed_ticket_agent_cannot_squat_a_visitor_quote(monkeypatch):
     followups.tick()
     assert "A Client" in {x["name"] for x in a.get("/api/followups/enrollments").json()}
     assert "A Client" not in b.get("/api/followups/enrollments").text
+
+
+def test_api_answers_are_never_cached_by_a_cdn(monkeypatch):
+    a, _ = _two(monkeypatch)
+    bid = a.post("/api/enrich/batches", files={"file": ("l.csv", "domain,company\nx.example,X\n", "text/csv")}).json()["id"]
+    for url in (f"/api/enrich/batches/{bid}.csv", "/api/enrich/batches", "/api/replies/list"):
+        assert a.get(url).headers["cache-control"] == "private, no-store", url
