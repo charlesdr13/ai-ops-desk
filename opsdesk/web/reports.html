@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .cols { display: grid; grid-template-columns: 16rem 1fr; gap: 1rem; }
+    @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+    #list a { display: block; padding: .3rem 0; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem">
+    <h1>Reports</h1><button id="run">Run now</button>
+  </div>
+  <div class="cols">
+    <div class="card"><div id="list"></div></div>
+    <div class="card" id="view"><p class="muted">Pick a report.</p></div>
+  </div>
+</div>
+<script>
+const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// the digest only uses "# ", "## ", "- " lines and plain paragraphs
+function md(text) {
+  let out = "", inList = false;
+  for (const line of text.split("\n")) {
+    if (inList && !line.startsWith("- ")) { out += "</ul>"; inList = false; }
+    if (line.startsWith("## ")) out += `<h3>${esc(line.slice(3))}</h3>`;
+    else if (line.startsWith("# ")) out += `<h2>${esc(line.slice(2))}</h2>`;
+    else if (line.startsWith("- ")) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${esc(line.slice(2))}</li>`; }
+    else if (line.trim()) out += `<p>${esc(line)}</p>`;
+  }
+  return out + (inList ? "</ul>" : "");
+}
+
+async function open(id) {
+  const r = await (await fetch(`/api/reports/${id}`)).json();
+  document.getElementById("view").innerHTML = md(r.body);
+}
+
+async function load(openFirst) {
+  const rs = await (await fetch("/api/reports")).json();
+  document.getElementById("list").innerHTML = rs.length ? "" : '<p class="muted">No reports yet.</p>';
+  for (const r of rs) {
+    const a = document.createElement("a");
+    a.href = "#";
+    a.textContent = `${r.day} (#${r.id})`;
+    a.onclick = e => { e.preventDefault(); open(r.id); };
+    document.getElementById("list").append(a);
+  }
+  if (openFirst && rs.length) open(rs[0].id);
+}
+
+document.getElementById("run").onclick = async () => {
+  await fetch("/api/reports/run", { method: "POST" });
+  load(true);
+};
+load(true);
+</script>
+</body>
+</html>
