@@ -93,6 +93,18 @@ def test_reset_keeps_the_spend_ledger():
     assert connect().execute("SELECT SUM(cost_usd) FROM llm_calls").fetchone()[0] == 0.4
 
 
+def test_rate_limit_memory_drops_only_idle_visitors(monkeypatch):
+    import opsdesk.app as appmod
+    monkeypatch.setattr(appmod, "DEMO_IPS_KEPT", 5)
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    c = TestClient(create_app())
+    post = lambda ip: c.post("/api/reports/run", headers={"cf-connecting-ip": ip}).status_code
+    assert [post("1.1.1.1") for _ in range(30)] == [200] * 30
+    for i in range(10):  # more distinct addresses than the limiter keeps
+        post(f"10.0.0.{i}")
+    assert post("1.1.1.1") == 429  # an active visitor's window survives the pruning
+
+
 def test_reset_detaches_old_calls_from_reused_ticket_ids():
     connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, ref, created_at) VALUES ('opengateway', 1, 0.2, 'ticket:1', 'x')")
     cli.reset_demo()

@@ -15,6 +15,7 @@ from opsdesk.registry import load_modules
 WEB = Path(__file__).parent / "web"
 MAX_DEMO_BODY = 1_000_000
 DEMO_WRITES, DEMO_WINDOW_S = 30, 600  # per client IP, so one visitor cannot spend the day's AI budget
+DEMO_IPS_KEPT = 10_000
 
 
 def create_app() -> FastAPI:
@@ -33,9 +34,11 @@ def create_app() -> FastAPI:
             # behind the Cloudflare tunnel the socket address is the tunnel, so trust Cloudflare's header
             ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
             # shortcut: a caller that reaches the app without Cloudflare can fake this header; the daily dollar cap is the hard bound
-            if len(hits) > 10_000:  # faked addresses must not grow memory forever
-                hits.clear()
-            q, t = hits[ip], time.monotonic()
+            t = time.monotonic()
+            if len(hits) > DEMO_IPS_KEPT:  # faked addresses must not grow memory forever; drop only idle visitors
+                for k in [k for k, v in hits.items() if not v or t - v[-1] > DEMO_WINDOW_S]:
+                    del hits[k]
+            q = hits[ip]
             while q and t - q[0] > DEMO_WINDOW_S:
                 q.popleft()
             if len(q) >= DEMO_WRITES:

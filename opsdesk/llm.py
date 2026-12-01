@@ -78,11 +78,12 @@ def _real(system, user, purpose, parse, json_mode):
             data = r.json()
             usage = data.get("usage") or {}
             tin, tout = usage.get("prompt_tokens"), usage.get("completion_tokens")
-            text = data["choices"][0]["message"]["content"] or ""
+            msg = data["choices"][0]["message"]
+            text = msg["content"] or ""
             cost = usage.get("cost")
             if cost is None:  # no usage block: estimate ~4 chars a token so the dollar cap still counts the call
                 cost = ((tin if tin is not None else sum(len(m["content"]) for m in messages) // 4) * PRICE_IN
-                        + (tout if tout is not None else len(text) // 4) * PRICE_OUT)
+                        + (tout if tout is not None else len(text + (msg.get("reasoning_content") or "")) // 4) * PRICE_OUT)
             if not text.strip():  # reasoning models can spend the whole reply thinking
                 raise ValueError("empty reply")
             result = parse(text)
