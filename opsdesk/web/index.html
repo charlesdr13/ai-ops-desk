@@ -8,7 +8,14 @@
 </head>
 <body>
 <div class="shell">
-  <aside class="side"><div class="brand"><i></i><span>AI ops desk</span></div><nav id="nav" aria-label="Modules"></nav></aside>
+  <aside class="side">
+    <div class="brand"><i></i><span>AI ops desk</span></div>
+    <nav id="nav" aria-label="Modules"></nav>
+    <div class="side-foot">
+      <div class="usage" id="usage" aria-live="polite"></div>
+      <a class="hire" href="https://github.com/charlesdr13" target="_blank" rel="noopener">Want this for your business? <b>Hire me to build yours</b></a>
+    </div>
+  </aside>
   <div class="content">
     <main class="main" id="main"></main>
   </div>
@@ -29,6 +36,19 @@ function show(mods) {
     main.append(f);
   }
 }
+
+async function usage() {
+  try {
+    const s = await (await fetch("/api/llm/stats")).json();
+    const box = document.getElementById("usage");
+    if (s.provider === "mock") { box.textContent = "Offline mode: no AI key set"; return; }
+    box.replaceChildren(Object.assign(document.createElement("strong"), { textContent: "● " + s.model.split("/").pop() }),
+      document.createTextNode(`${s.calls_today} AI calls today · $${s.cost_today_usd.toFixed(4)} of $${s.daily_cap_usd.toFixed(2)}`
+        + (s.p50_latency_ms ? ` · ${(s.p50_latency_ms / 1000).toFixed(1)}s typical` : "")));
+  } catch {}  // the stats strip is decoration; the app works without it
+}
+usage();
+setInterval(usage, 5000);
 
 fetch("/api/modules").then(r => r.json()).then(mods => {
   if (!mods.length) {

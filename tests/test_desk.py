@@ -149,3 +149,34 @@ def test_approval_after_a_long_wait_still_resumes_the_ticket(client):
     connect().execute("UPDATE jobs SET run_at='2000-01-01T00:00:00+00:00' WHERE kind='desk.check' AND status='queued'")
     jobs.run_pending()
     assert ticket(tid)["status"] == "done"
+
+
+def test_after_approval_agent_only_wraps_up(client, monkeypatch):
+    """A real model may try to save the note again after approval; that call is ignored and it finishes."""
+    import json as _json
+    import httpx
+    replies = iter([
+        {"agent": "ops", "title": "No-shows", "priority": "high", "reason": "ops"},
+        {"thought": "save plan", "tool_calls": [{"name": "desk.create_note", "args": {"text": "plan"}}]},
+        {"thought": "again", "tool_calls": [{"name": "desk.create_note", "args": {"text": "plan"}}], "final": "Saved it."},
+    ])
+    seen = []
+
+    def serve(request):
+        seen.append(_json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": _json.dumps(next(replies))}}],
+                                         "usage": {"prompt_tokens": 1, "completion_tokens": 1, "cost": 0.0001}})
+    monkeypatch.setenv("LLM_PROVIDER", "opengateway")
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(serve))
+    tid = client.post("/api/desk/requests", json={"text": "patients no-show"}).json()["ticket_id"]
+    jobs.run_pending()
+    tools.approve(connect().execute("SELECT id FROM pending_actions").fetchone()[0], "tester")
+    connect().execute("UPDATE jobs SET run_at='2000-01-01T00:00:00+00:00' WHERE kind='desk.check'")
+    jobs.run_pending()
+    t = ticket(tid)
+    assert t["status"] == "done" and t["answer"] == "Saved it."
+    assert connect().execute("SELECT COUNT(*) FROM pending_actions").fetchone()[0] == 1  # no second note
+    assert "Make no tool calls" in seen[2]["messages"][0]["content"]
+    body = client.get(f"/api/desk/tickets/{tid}").json()
+    assert [c["purpose"] for c in body["calls"]] == ["desk.route", "desk.step", "desk.step"]
+    assert all(c["cost_usd"] == 0.0001 for c in body["calls"])

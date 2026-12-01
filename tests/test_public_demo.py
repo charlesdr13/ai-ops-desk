@@ -73,3 +73,34 @@ def test_worker_resets_on_start_and_every_6_hours_only_in_demo(monkeypatch):
     assert _resets_over(monkeypatch, 13) == [0, 6, 12]
     monkeypatch.setenv("PUBLIC_DEMO", "false")
     assert _resets_over(monkeypatch, 13) == []
+
+
+def test_demo_rate_limits_writes_per_ip(monkeypatch):
+    c = TestClient(create_app())
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    me, other = {"cf-connecting-ip": "203.0.113.5"}, {"cf-connecting-ip": "203.0.113.6"}
+    codes = [c.post("/api/desk/requests", json={"text": "x"}, headers=me).status_code for _ in range(31)]
+    assert codes[:30] == [200] * 30 and codes[30] == 429
+    assert c.get("/api/desk/tickets", headers=me).status_code == 200  # reads stay open
+    assert c.post("/api/desk/requests", json={"text": "x"}, headers=other).status_code == 200
+    monkeypatch.setenv("PUBLIC_DEMO", "false")
+    assert c.post("/api/desk/requests", json={"text": "x"}, headers=me).status_code == 200
+
+
+def test_reset_keeps_the_spend_ledger():
+    connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, created_at) VALUES ('opengateway', 1, 0.4, 'x')")
+    cli.reset_demo()
+    assert connect().execute("SELECT SUM(cost_usd) FROM llm_calls").fetchone()[0] == 0.4
+
+
+def test_llm_stats_never_shows_the_key(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "opengateway")
+    monkeypatch.setenv("OPENGATEWAY_API_KEY", "og-secret-value")
+    from opsdesk.db import now
+    connect().executemany("INSERT INTO llm_calls (provider, ok, tokens_in, tokens_out, latency_ms, cost_usd, created_at)"
+                          " VALUES ('opengateway', ?, 10, 5, ?, 0.001, ?)", [(1, 800, now()), (1, 1200, now()), (0, None, now())])
+    r = TestClient(create_app()).get("/api/llm/stats")
+    assert "og-secret" not in r.text
+    s = r.json()
+    assert s["model"] == "deepseek/deepseek-v4.1-flash-ultrafast" and s["calls_today"] == 2
+    assert s["cost_today_usd"] == 0.003 and s["tokens_today"] == 45 and s["p50_latency_ms"] == 1200

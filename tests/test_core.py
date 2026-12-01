@@ -70,6 +70,55 @@ def test_daily_cap(monkeypatch):
     assert len(seen) == 2
 
 
+def test_opengateway_logs_cost_latency_and_retries_empty(monkeypatch):
+    seen = _openrouter(monkeypatch, [(200, ""), (200, '{"text": "ok"}')])
+    monkeypatch.setenv("LLM_PROVIDER", "opengateway")
+    monkeypatch.setenv("OPENGATEWAY_API_KEY", "og-test-key")
+    urls, serve = [], llm.transport.handler
+
+    def check(request):
+        urls.append((str(request.url), request.headers["authorization"]))
+        return serve(request)
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(check))
+    tok = llm.ref.set("ticket:9")
+    try:
+        assert llm.complete_json("s", "u", Answer, dict, "t") == Answer(text="ok")
+    finally:
+        llm.ref.reset(tok)
+    assert urls == [(llm.URLS["opengateway"], "Bearer og-test-key")] * 2 and seen[0]["model"] == "deepseek/deepseek-v4.1-flash-ultrafast"
+    c = rows("SELECT * FROM llm_calls ORDER BY id")
+    assert [x["ok"] for x in c] == [0, 1] and c[0]["error"] == "empty reply"
+    assert c[1]["provider"] == "opengateway" and c[1]["ref"] == "ticket:9" and c[1]["latency_ms"] >= 0
+    assert c[1]["cost_usd"] == pytest.approx(3 * llm.PRICE_IN + 2 * llm.PRICE_OUT)  # no usage.cost: list price
+
+
+def test_usd_cap_stops_real_calls(monkeypatch):
+    seen = _openrouter(monkeypatch, [(200, '{"text": "ok"}')] * 3)
+    monkeypatch.setenv("LLM_DAILY_USD_CAP", "0.10")
+    connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, created_at) VALUES ('opengateway', 0, 0.1, ?)",
+                      (llm.now(),))  # failed tries are billed too
+    with pytest.raises(llm.LLMCapReached, match="budget"):
+        llm.complete_json("s", "u", Answer, dict, "t")
+    assert seen == []
+
+
+def test_http_error_never_carries_the_key(monkeypatch):
+    _openrouter(monkeypatch, [(401, "")])
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-secret-value")
+    with pytest.raises(llm.LLMError) as e:
+        llm.complete_json("s", "u", Answer, dict, "t")
+    assert "sk-secret" not in str(e.value) and "sk-secret" not in str(rows("SELECT error FROM llm_calls")[0][0])
+
+
+def test_migrate_adds_new_llm_columns_to_old_db():
+    conn = connect()
+    conn.execute("DROP TABLE llm_calls")
+    conn.execute("CREATE TABLE llm_calls (id INTEGER PRIMARY KEY, purpose TEXT, provider TEXT, model TEXT,"
+                 " tokens_in INTEGER, tokens_out INTEGER, ok INTEGER, error TEXT, created_at TEXT)")
+    migrate()
+    assert {"latency_ms", "cost_usd", "ref"} <= {r["name"] for r in conn.execute("PRAGMA table_info(llm_calls)")}
+
+
 # --- jobs ---
 
 def test_job_fails_twice_then_succeeds(monkeypatch):

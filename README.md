@@ -22,22 +22,24 @@ The default `LLM_PROVIDER=mock` returns canned, keyword-based answers. No networ
 
 ## Host it publicly
 
-Set `PUBLIC_DEMO=true`. The app then never sends email or Telegram (whatever else is configured), never fetches the web pages visitors type into enrichment, rejects request bodies over 1 MB, and the worker wipes and re-seeds all data on start and every 6 hours. There is no login: anyone with the link can approve, reject and upload, which is the point of a demo.
+Set `PUBLIC_DEMO=true`. The app then never sends email or Telegram (whatever else is configured), never fetches the web pages visitors type into enrichment, rejects request bodies over 1 MB, allows each visitor IP 30 writes per 10 minutes, and the worker wipes and re-seeds all data on start and every 6 hours (the `llm_calls` spend ledger is kept, so a reset never refills the AI budget). There is no login: anyone with the link can approve, reject and upload, which is the point of a demo.
 
-## Switch to OpenRouter
+## Use a real model
+
+The live demo runs DeepSeek V4.1 Flash Ultrafast through OpenGateway (OpenAI-style API). A desk request takes three AI calls, about 1 second each, and costs about $0.001.
 
 ```sh
 cp .env.example .env   # then set:
-LLM_PROVIDER=openrouter
-OPENROUTER_API_KEY=sk-or-...
+LLM_PROVIDER=opengateway   # or openrouter, with OPENROUTER_API_KEY
+OPENGATEWAY_API_KEY=<your key>
 ```
 
-Calls retry on network errors, 429/5xx and invalid JSON, are logged in `llm_calls`, and stop at `LLM_DAILY_CALL_CAP` per day. Set `SMTP_HOST` or `TELEGRAM_BOT_TOKEN` to turn on real delivery for that channel.
+Calls retry on network errors, 429/5xx, empty replies and invalid JSON. Each one is logged in `llm_calls` with tokens, latency and cost (the gateway's own figure, else list price), and real calls stop at `LLM_DAILY_CALL_CAP` calls or `LLM_DAILY_USD_CAP` dollars a day, whichever comes first. `GET /api/llm/stats` and the sidebar show today's model, calls, cost and typical latency. Set `SMTP_HOST` or `TELEGRAM_BOT_TOKEN` to turn on real delivery for that channel.
 
 ## Architecture
 
 1. One SQLite file (WAL), stdlib `sqlite3`, no ORM (`opsdesk/db.py`).
-2. `llm.py`: `complete_json` / `complete_text`, mock or OpenRouter, logged and capped.
+2. `llm.py`: `complete_json` / `complete_text`, mock, OpenRouter or OpenGateway; logged, priced and capped.
 3. `jobs.py`: a queue in the DB; `@handler(kind)`, retries with backoff, `opsdesk worker` runs them.
 4. `tools.py`: `@tool` registry. Read tools run at once; write tools pause as `pending_actions` until approved. Approvals are audited and can be rolled back when the tool has an undo.
 5. `outbox.py`: the only way to send a message; it logs, and delivers only if configured.

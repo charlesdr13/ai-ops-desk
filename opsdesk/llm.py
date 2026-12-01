@@ -1,10 +1,11 @@
-"""LLM access. Mock by default; OpenRouter when LLM_PROVIDER=openrouter.
+"""LLM access. Mock by default; OpenRouter or OpenGateway (DeepSeek) when LLM_PROVIDER says so.
 
-Every module goes through complete_json / complete_text so calls are logged and capped.
+Every module goes through complete_json / complete_text so calls are logged, priced and capped.
 """
 import json
 import time
 from collections.abc import Callable
+from contextvars import ContextVar
 
 import httpx
 from pydantic import BaseModel
@@ -12,8 +13,13 @@ from pydantic import BaseModel
 from opsdesk.config import settings
 from opsdesk.db import connect, now
 
-URL = "https://openrouter.ai/api/v1/chat/completions"
+URLS = {
+    "openrouter": "https://openrouter.ai/api/v1/chat/completions",
+    "opengateway": "https://apis.opengateway.ai/v1/chat/completions",
+}
+PRICE_IN, PRICE_OUT = 0.30e-6, 1.20e-6  # USD per token, DeepSeek V4.1 Flash list price; used when the reply has no cost
 MAX_TRIES = 3
+ref: ContextVar[str] = ContextVar("llm_ref", default="")  # what the call is for, e.g. ticket:7
 transport: httpx.BaseTransport | None = None  # tests inject a mock transport
 _sleep = time.sleep
 
@@ -26,58 +32,73 @@ class LLMCapReached(LLMError):
     pass
 
 
-def _log(purpose, provider, model, ok, error="", tin=None, tout=None):
+def _log(purpose, provider, model, ok, error="", tin=None, tout=None, ms=None, cost=None):
     connect().execute(
-        "INSERT INTO llm_calls (purpose, provider, model, tokens_in, tokens_out, ok, error, created_at)"
-        " VALUES (?,?,?,?,?,?,?,?)",
-        (purpose, provider, model, tin, tout, int(ok), error, now()),
+        "INSERT INTO llm_calls (purpose, provider, model, tokens_in, tokens_out, ok, error, created_at,"
+        " latency_ms, cost_usd, ref) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (purpose, provider, model, tin, tout, int(ok), error, now(), ms, cost, ref.get()),
     )
 
 
 def _check_cap():
-    used = connect().execute(
-        "SELECT COUNT(*) FROM llm_calls WHERE provider != 'mock' AND created_at LIKE ?",
+    used, spent = connect().execute(
+        "SELECT COUNT(*), COALESCE(SUM(cost_usd), 0) FROM llm_calls WHERE provider != 'mock' AND created_at LIKE ?",
         (now()[:10] + "%",),
-    ).fetchone()[0]
+    ).fetchone()
     if used >= settings.LLM_DAILY_CALL_CAP:
         raise LLMCapReached(f"daily cap of {settings.LLM_DAILY_CALL_CAP} LLM calls reached")
+    if spent >= settings.LLM_DAILY_USD_CAP:
+        raise LLMCapReached(f"today's AI budget of ${settings.LLM_DAILY_USD_CAP:.2f} is used up; it resets at 00:00 UTC")
 
 
-def _openrouter(system, user, purpose, parse, json_mode):
-    model = settings.OPENROUTER_MODEL
+def model_name() -> str:
+    p = settings.LLM_PROVIDER
+    return {"openrouter": settings.OPENROUTER_MODEL, "opengateway": settings.OPENGATEWAY_MODEL}.get(p, "mock")
+
+
+def _real(system, user, purpose, parse, json_mode):
+    provider, model = settings.LLM_PROVIDER, model_name()
+    key = settings.OPENROUTER_API_KEY if provider == "openrouter" else settings.OPENGATEWAY_API_KEY
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     body = {"model": model, **({"response_format": {"type": "json_object"}} if json_mode else {})}
-    headers = {"Authorization": f"Bearer {settings.OPENROUTER_API_KEY}"}
+    headers = {"Authorization": f"Bearer {key}"}
     error = ""
     for attempt in range(MAX_TRIES):
         _check_cap()
-        tin = tout = None
+        tin = tout = ms = cost = None
         text = ""
+        start = time.monotonic()
         try:
             with httpx.Client(transport=transport, timeout=60) as client:
-                r = client.post(URL, headers=headers, json={**body, "messages": messages})
+                r = client.post(URLS[provider], headers=headers, json={**body, "messages": messages})
+            ms = round((time.monotonic() - start) * 1000)
             if r.status_code == 429 or r.status_code >= 500:
                 raise httpx.TransportError(f"HTTP {r.status_code}")
             r.raise_for_status()
             data = r.json()
             usage = data.get("usage") or {}
             tin, tout = usage.get("prompt_tokens"), usage.get("completion_tokens")
-            text = data["choices"][0]["message"]["content"]
+            cost = usage.get("cost")
+            if cost is None and tin is not None:
+                cost = tin * PRICE_IN + (tout or 0) * PRICE_OUT
+            text = data["choices"][0]["message"]["content"] or ""
+            if not text.strip():  # reasoning models can spend the whole reply thinking
+                raise ValueError("empty reply")
             result = parse(text)
-            _log(purpose, "openrouter", model, True, "", tin, tout)
+            _log(purpose, provider, model, True, "", tin, tout, ms, cost)
             return result
         except httpx.HTTPStatusError as e:  # other 4xx: retrying will not help
-            _log(purpose, "openrouter", model, False, str(e))
-            raise LLMError(str(e)) from e
+            _log(purpose, provider, model, False, f"HTTP {e.response.status_code}", tin, tout, ms, cost)
+            raise LLMError(f"{provider} said HTTP {e.response.status_code}") from e
         except httpx.TransportError as e:
             error = str(e)
-        except (ValueError, KeyError, IndexError) as e:  # bad JSON or schema: tell the model why
+        except (ValueError, KeyError, IndexError, TypeError) as e:  # bad JSON or schema: tell the model why
             error = str(e)
             messages += [
                 {"role": "assistant", "content": text},
                 {"role": "user", "content": f"That reply was invalid: {error}\nReturn corrected JSON only."},
             ]
-        _log(purpose, "openrouter", model, False, error, tin, tout)
+        _log(purpose, provider, model, False, error, tin, tout, ms, cost)
         if attempt < MAX_TRIES - 1:
             _sleep(2**attempt)
     raise LLMError(f"gave up after {MAX_TRIES} tries: {error}")
@@ -86,20 +107,20 @@ def _openrouter(system, user, purpose, parse, json_mode):
 def complete_json(
     system: str, user: str, model_cls: type[BaseModel], mock: Callable[[], dict], purpose: str
 ) -> BaseModel:
-    if settings.LLM_PROVIDER != "openrouter":
+    if settings.LLM_PROVIDER not in URLS:
         result = model_cls.model_validate(mock())
         _log(purpose, "mock", "mock", True)
         return result
     schema = json.dumps(model_cls.model_json_schema())
-    return _openrouter(
+    return _real(
         f"{system}\n\nReply with JSON only, matching this JSON schema:\n{schema}",
         user, purpose, model_cls.model_validate_json, True,
     )
 
 
 def complete_text(system: str, user: str, mock: Callable[[], str], purpose: str) -> str:
-    if settings.LLM_PROVIDER != "openrouter":
+    if settings.LLM_PROVIDER not in URLS:
         result = mock()
         _log(purpose, "mock", "mock", True)
         return result
-    return _openrouter(system, user, purpose, lambda t: t, False)
+    return _real(system, user, purpose, lambda t: t, False)

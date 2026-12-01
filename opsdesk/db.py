@@ -6,7 +6,8 @@ from opsdesk.config import settings
 CORE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS llm_calls (
     id INTEGER PRIMARY KEY, purpose TEXT, provider TEXT, model TEXT,
-    tokens_in INTEGER, tokens_out INTEGER, ok INTEGER, error TEXT, created_at TEXT);
+    tokens_in INTEGER, tokens_out INTEGER, ok INTEGER, error TEXT, created_at TEXT,
+    latency_ms INTEGER, cost_usd REAL, ref TEXT);
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'queued',  -- queued | running | done | failed
@@ -43,6 +44,10 @@ def migrate() -> None:
 
     conn = connect()
     conn.executescript(CORE_SCHEMA)
+    have = {r["name"] for r in conn.execute("PRAGMA table_info(llm_calls)")}
+    for col, kind in (("latency_ms", "INTEGER"), ("cost_usd", "REAL"), ("ref", "TEXT")):
+        if col not in have:  # databases made before these columns existed
+            conn.execute(f"ALTER TABLE llm_calls ADD COLUMN {col} {kind}")
     for _, mod in load_modules():
         conn.executescript(getattr(mod, "SCHEMA", "") or "")
     conn.close()
