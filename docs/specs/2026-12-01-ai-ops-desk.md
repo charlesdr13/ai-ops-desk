@@ -80,6 +80,7 @@ Portfolio project. Written from scratch: no code, prompts, names or data from an
 
 - [ ] **R25** `uv run opsdesk seed` loads believable sample data for every module (fictional companies only), and `uv run opsdesk serve` + `worker` gives a working demo with no API key: a request becomes a routed ticket, an agent pauses on a write, approving it in the gate finishes the ticket.
 - [ ] **R26** README Modules section complete, `docs/modules/*.md` present for each module, `uv run pytest -q` green on the merged tree.
+- [ ] **R27** One design system: tokens and components in `opsdesk/web/style.css`, documented in `DESIGN.md`; module pages use tokens only (no hard-coded colours); sidebar shell that collapses to a top bar under 720px; text contrast at least 4.5:1.
 
 ## Out of scope
 

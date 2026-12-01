@@ -8,8 +8,10 @@
 </head>
 <body>
 <div class="shell">
-  <header class="top"><span class="brand">AI ops desk</span><nav id="nav"></nav></header>
-  <main class="main" id="main"></main>
+  <aside class="side"><div class="brand"><i></i><span>AI ops desk</span></div><nav id="nav" aria-label="Modules"></nav></aside>
+  <div class="content">
+    <main class="main" id="main"></main>
+  </div>
 </div>
 <script>
 const nav = document.getElementById("nav"), main = document.getElementById("main");
@@ -17,6 +19,7 @@ const nav = document.getElementById("nav"), main = document.getElementById("main
 function show(mods) {
   const cur = mods.find(m => m.page === location.hash.slice(1)) || mods[0];
   nav.querySelectorAll("a").forEach(a => a.classList.toggle("active", a.hash === "#" + cur.page));
+  document.title = cur.title + " · AI ops desk";
   // iframe: each module page keeps its own scripts and styles
   if (!main.firstChild || main.firstChild.getAttribute("src") !== "/" + cur.page) {
     main.innerHTML = "";
