@@ -44,3 +44,32 @@ def test_reset_wipes_visitor_data_and_reseeds():
     conn = connect()
     assert "graffiti" not in "\n".join(conn.iterdump())
     assert conn.execute("SELECT COUNT(*) FROM replies").fetchone()[0] > 0  # seeded again
+
+
+
+def _resets_over(monkeypatch, hours):
+    """Run the worker loop once per fake hour (sleep advances the clock); returns how often it reset."""
+    import time
+    from opsdesk import jobs
+    resets, clock = [], [0.0]
+    monkeypatch.setattr(cli, "reset_demo", lambda: resets.append(clock[0]))
+    monkeypatch.setattr(jobs, "run_pending", lambda: False)
+    monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+
+    def sleep(_):
+        clock[0] += 3600
+        if clock[0] >= hours * 3600:
+            raise StopIteration
+    monkeypatch.setattr(time, "sleep", sleep)
+    try:
+        cli._worker(tick_every=1e9)
+    except StopIteration:
+        pass
+    return [t / 3600 for t in resets]
+
+
+def test_worker_resets_on_start_and_every_6_hours_only_in_demo(monkeypatch):
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    assert _resets_over(monkeypatch, 13) == [0, 6, 12]
+    monkeypatch.setenv("PUBLIC_DEMO", "false")
+    assert _resets_over(monkeypatch, 13) == []

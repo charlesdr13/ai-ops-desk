@@ -38,7 +38,10 @@ def _worker(tick_every: float = 30.0) -> None:
     while True:
         if settings.PUBLIC_DEMO and (last_reset is None or time.monotonic() - last_reset >= DEMO_RESET_S):
             last_reset = time.monotonic()
-            reset_demo()
+            try:
+                reset_demo()
+            except Exception:  # a failed reset must not stop the jobs; the next one is due in 6 hours
+                traceback.print_exc()
         if time.monotonic() - last_tick >= tick_every:
             last_tick = time.monotonic()
             for name, mod in load_modules():
