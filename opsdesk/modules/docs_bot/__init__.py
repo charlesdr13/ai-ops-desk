@@ -108,8 +108,15 @@ class Answer(BaseModel):
 
 def _best_sentence(text: str, question: str) -> str:
     q = set(tokens(question))
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if len(s.strip()) > 2]
+    sentences = [s.strip().removeprefix("A: ") for s in re.split(r"(?<=[.!?])\s+|\n+", text) if len(s.strip()) > 2]
+    # headings and FAQ question lines echo the question instead of answering it
+    sentences = [s for s in sentences if not s.startswith(("#", "Q: "))] or sentences
     return max(sentences, key=lambda s: len(q & set(tokens(s))), default=text)
+
+
+def _coverage(question: str, text: str) -> float:
+    q = set(tokens(question))
+    return len(q & set(tokens(text))) / len(q) if q else 0.0
 
 
 def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
@@ -132,7 +139,9 @@ def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
             Answer,
             lambda: {
                 "answer": f"{_best_sentence(chunks[0]['text'], question)} [{chunks[0]['id']}]",
-                "citations": [chunks[0]["id"]], "confident": True,
+                "citations": [chunks[0]["id"]],
+                # mock stands in for a cautious model: unsure unless most question words are in the source
+                "confident": _coverage(question, chunks[0]["text"]) >= 0.5,
             },
             "docs_bot.ask",
         )

@@ -97,3 +97,16 @@ def test_ask_tool_is_read_only(client):
     assert out["status"] == "ok" and out["result"]["confident"]
     tools.call_tool("docs_bot.ask", {"kb": "k", "question": "spaceships"}, "agent")
     assert connect().execute("SELECT COUNT(*) FROM handoffs").fetchone()[0] == 0
+
+
+def test_off_topic_question_with_one_shared_word_hands_off(client):
+    from opsdesk.modules.docs_bot import add_doc, ask
+    add_doc(connect(), "kb1", "faq.md", "Repairs carry a 90 day warranty on parts and labour.")
+    r = ask("kb1", "Can you repair my car transmission?", "s-off")
+    assert r["confident"] is False and r["handoff_id"]
+
+
+def test_answer_skips_headings_and_faq_question_lines():
+    from opsdesk.modules.docs_bot import _best_sentence
+    assert _best_sentence("Q: Do you offer a warranty?\nA: Repairs carry a 90 day warranty.", "Do you offer a warranty?") == "Repairs carry a 90 day warranty."
+    assert _best_sentence("## Service area\nWe serve Riverton and Oakfield.", "Which areas do you serve?") == "We serve Riverton and Oakfield."
