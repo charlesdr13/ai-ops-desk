@@ -1,3 +1,4 @@
+import json
 import smtplib
 
 from fastapi.testclient import TestClient
@@ -139,3 +140,139 @@ def test_llm_stats_never_shows_the_key(monkeypatch):
     s = r.json()
     assert s["model"] == "deepseek/deepseek-v4.1-flash-ultrafast" and s["calls_today"] == 2
     assert s["cost_today_usd"] == 0.003 and s["tokens_today"] == 45 and s["p50_latency_ms"] == 1200
+
+
+def _visitor(monkeypatch):
+    """A demo client holding its own visitor cookie (Secure cookies are not replayed over http, so set it by hand)."""
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    from opsdesk.modules import desk
+    desk.seed(connect())  # no-op when tickets exist
+    c = TestClient(create_app())
+    vid = c.get("/api/health").cookies["opsdesk_vid"]
+    c.cookies.clear()
+    c.headers["cookie"] = f"opsdesk_vid={vid}"
+    return c
+
+
+def test_visitors_cannot_read_each_others_tickets(monkeypatch):
+    a, b = _visitor(monkeypatch), _visitor(monkeypatch)
+    tid = a.post("/api/desk/requests", json={"text": "mine only"}).json()["ticket_id"]
+    seeds = {t["id"] for t in a.get("/api/desk/tickets").json() if t["source"] == "seed"}
+    assert tid in {t["id"] for t in a.get("/api/desk/tickets").json()}
+    assert a.get(f"/api/desk/tickets/{tid}").status_code == 200
+    assert tid not in {t["id"] for t in b.get("/api/desk/tickets").json()}
+    assert b.get(f"/api/desk/tickets/{tid}").status_code == 404
+    assert seeds and seeds <= {t["id"] for t in b.get("/api/desk/tickets").json()}  # seed stays shared
+    assert b.get(f"/api/desk/tickets/{min(seeds)}").status_code == 200
+
+
+def test_cookie_is_hardened_and_malformed_values_are_replaced(monkeypatch):
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    r = TestClient(create_app()).get("/api/health", headers={"cookie": "opsdesk_vid=bad value!"})
+    sc = r.headers["set-cookie"]
+    assert "opsdesk_vid=" in sc and "bad" not in sc
+    assert all(x in sc for x in ("HttpOnly", "SameSite=lax", "Secure", "Max-Age=2592000"))
+    monkeypatch.setenv("PUBLIC_DEMO", "false")
+    assert "set-cookie" not in TestClient(create_app()).get("/api/health").headers
+
+
+def test_visitors_cannot_see_or_act_on_each_others_approvals(monkeypatch):
+    a, b = _visitor(monkeypatch), _visitor(monkeypatch)
+    tid = a.post("/api/desk/requests", json={"text": "note this"}).json()["ticket_id"]
+    from opsdesk import tools
+    conn = connect()
+    # the real write path: one action raised by A's ticket, one raised outside the desk
+    mine = tools.call_tool("desk.create_note", {"text": "A's draft", "ticket_id": tid}, "desk:ops", ref=f"ticket:{tid}")["action_id"]
+    shared = tools.call_tool("desk.create_note", {"text": "shared"}, "mcp")["action_id"]
+    for c, sees in ((a, True), (b, False)):
+        assert (mine in {x["id"] for x in c.get("/api/gate/pending").json()}) is sees
+        assert (mine in {x["action_id"] for x in c.get("/api/gate/audit").json()}) is sees
+        assert shared in {x["id"] for x in c.get("/api/gate/pending").json()}
+    for verb in ("approve", "reject", "rollback"):
+        assert b.post(f"/api/gate/{mine}/{verb}").status_code == 404
+    assert conn.execute("SELECT status FROM pending_actions WHERE id=?", (mine,)).fetchone()[0] == "pending"
+    assert a.post(f"/api/gate/{mine}/reject").status_code == 200
+
+
+def test_search_tickets_tool_finds_only_seed_in_demo(monkeypatch):
+    from opsdesk.modules.desk import SearchParams, search_tickets
+    a = _visitor(monkeypatch)
+    a.post("/api/desk/requests", json={"text": "invoice secret"})
+    got = search_tickets(SearchParams(query="invoice"))["tickets"]
+    assert got and all("secret" not in (t["title"] or "") for t in got)
+
+
+# review round 1: a desk action is hidden before any link exists, an ownerless ticket hides its actions,
+# and a visitor cannot label a ticket a sample
+
+def test_desk_action_without_link_is_hidden(monkeypatch):
+    a, b = _visitor(monkeypatch), _visitor(monkeypatch)
+    a.post("/api/desk/requests", json={"text": "A private"})
+    aid = connect().execute("INSERT INTO pending_actions (tool, args, actor, status) VALUES ('desk.create_note', '{\"text\": \"A private draft\"}', 'desk:ops', 'pending')").lastrowid
+    assert aid not in {x["id"] for x in b.get("/api/gate/pending").json()}
+    assert b.post(f"/api/gate/{aid}/reject").status_code == 404
+
+
+def test_ownerless_ticket_hides_its_actions(monkeypatch):
+    from opsdesk.modules import desk
+    b = _visitor(monkeypatch)
+    tid = desk.new_request("pre-migration private request", "web")
+    conn = connect()
+    aid = conn.execute("INSERT INTO pending_actions (tool, args, actor, status) VALUES ('desk.create_note', '{\"text\": \"private draft\"}', 'desk:ops', 'pending')").lastrowid
+    conn.execute("INSERT INTO ticket_events (ticket_id, kind, detail) VALUES (?, 'approval_wait', ?)", (tid, json.dumps({"action_id": aid})))
+    assert b.get(f"/api/desk/tickets/{tid}").status_code == 404
+    assert aid not in {x["id"] for x in b.get("/api/gate/pending").json()}
+
+
+def test_visitor_cannot_forge_a_sample(monkeypatch):
+    a, b = _visitor(monkeypatch), _visitor(monkeypatch)
+    tid = a.post("/api/desk/requests", json={"text": "planted by A", "source": "seed"}).json()["ticket_id"]
+    assert b.get(f"/api/desk/tickets/{tid}").status_code == 404
+
+
+def _action(ref, actor="desk:ops", status="pending"):
+    conn = connect()
+    aid = conn.execute("INSERT INTO pending_actions (tool, args, actor, status, ref) VALUES ('desk.create_note', '{}', ?, ?, ?)", (actor, status, ref)).lastrowid
+    conn.execute("INSERT INTO audit_log (action_id, event, actor, detail) VALUES (?, 'requested', ?, '{}')", (aid, actor))
+    return aid
+
+
+def test_gate_fails_closed_on_every_unprovable_link(monkeypatch):
+    from opsdesk.modules import desk
+    a, b = _visitor(monkeypatch), _visitor(monkeypatch)
+    seed = connect().execute("SELECT id FROM tickets WHERE source='seed' AND owner IS NULL").fetchone()[0]
+    ownerless = desk.new_request("legacy private request", "web")
+    gone = desk.new_request("deleted later", "web")
+    connect().execute("DELETE FROM tickets WHERE id=?", (gone,))
+    hidden = [_action(f"ticket:{ownerless}"), _action(f"ticket:{gone}"), _action("ticket:abc"), _action(f"ticket:0{seed}")]
+    visible = [_action(f"ticket:{seed}"), _action("replies:5", actor="replies")]
+    for c in (a, b):
+        for path in ("/api/gate/pending", "/api/gate/audit"):
+            seen = {x.get("action_id", x["id"]) for x in c.get(path).json()}
+            assert not seen & set(hidden) and set(visible) <= seen, path
+        assert c.post(f"/api/gate/{hidden[0]}/approve").status_code == 404
+    done = _action(f"ticket:{ownerless}", status="approved")
+    assert done not in {x["id"] for x in b.get("/api/gate/approved").json()}
+    monkeypatch.delenv("PUBLIC_DEMO")
+    off = TestClient(create_app())
+    assert {*hidden, *visible} <= {x["id"] for x in off.get("/api/gate/pending").json()}
+    assert done in {x["id"] for x in off.get("/api/gate/approved").json()}
+
+
+def test_migrate_adds_owner_and_ref_to_an_old_db():
+    from opsdesk.db import migrate
+    conn = connect()
+    conn.execute("DROP TABLE pending_actions")
+    conn.execute("CREATE TABLE pending_actions (id INTEGER PRIMARY KEY, tool TEXT NOT NULL, args TEXT NOT NULL, actor TEXT,"
+                 " status TEXT NOT NULL DEFAULT 'pending', result TEXT, error TEXT, decided_by TEXT, reason TEXT, created_at TEXT, decided_at TEXT)")
+    conn.execute("INSERT INTO pending_actions (tool, args) VALUES ('desk.create_note', '{}')")
+    conn.execute("DROP TABLE tickets")
+    conn.execute("CREATE TABLE tickets (id INTEGER PRIMARY KEY, text TEXT NOT NULL, source TEXT, title TEXT, agent TEXT, priority TEXT,"
+                 " status TEXT NOT NULL DEFAULT 'queued', answer TEXT, error TEXT, created_at TEXT, updated_at TEXT)")
+    conn.execute("INSERT INTO tickets (text) VALUES ('old')")
+    migrate()
+    migrate()  # a second run is a no-op
+    assert "ref" in {r["name"] for r in conn.execute("PRAGMA table_info(pending_actions)")}
+    assert "owner" in {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}
+    assert conn.execute("SELECT count(*) FROM pending_actions").fetchone()[0] == 1
+    assert conn.execute("SELECT count(*) FROM tickets").fetchone()[0] == 1

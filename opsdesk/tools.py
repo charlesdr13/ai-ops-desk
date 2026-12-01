@@ -43,7 +43,7 @@ def _audit(conn, action_id, event, actor, detail=None):
     )
 
 
-def call_tool(name: str, args: dict, actor: str) -> dict:
+def call_tool(name: str, args: dict, actor: str, ref: str | None = None) -> dict:
     if name not in _tools:
         raise ToolError(f"unknown tool {name!r}")
     t = _tools[name]
@@ -52,8 +52,8 @@ def call_tool(name: str, args: dict, actor: str) -> dict:
         return {"status": "ok", "result": t.fn(parsed)}
     conn = connect()
     cur = conn.execute(
-        "INSERT INTO pending_actions (tool, args, actor, created_at) VALUES (?,?,?,?)",
-        (name, parsed.model_dump_json(), actor, now()),
+        "INSERT INTO pending_actions (tool, args, actor, created_at, ref) VALUES (?,?,?,?,?)",
+        (name, parsed.model_dump_json(), actor, now(), ref),
     )
     _audit(conn, cur.lastrowid, "requested", actor, {"tool": name})
     return {"status": "paused", "action_id": cur.lastrowid}

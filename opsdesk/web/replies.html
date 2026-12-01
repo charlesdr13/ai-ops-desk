@@ -4,75 +4,129 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Replies</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; align-items: start; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--s4); align-items: start; }
     @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
-    .item { display: block; width: 100%; text-align: left; background: none; color: var(--text); border: 0;
-            border-bottom: 1px solid var(--line); border-radius: 0; padding: .5rem 0; }
-    .item.sel { font-weight: 600; }
-    .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+    @media (min-width: 801px) { #detail { position: sticky; top: var(--s4); } }
+    #list { padding: var(--s2); min-height: 360px; }  /* about six rows: the detail below it does not jump when the list fills in */
+    #list h2 { margin: var(--s3) var(--s2) var(--s1); font-size: var(--fs-sm); color: var(--muted); font-weight: var(--w-medium); }
+    #list h2:not(:first-child) { border-top: 1px solid var(--line); padding-top: var(--s3); }
+    .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s3); align-items: center; width: 100%; min-height: 0; text-align: left; background: none; color: var(--text); border: 0; box-shadow: none;
+            border-radius: var(--r-sm); padding: var(--s2); font-weight: var(--w-body); line-height: 1.45; }
+    .item .who { grid-row: 1 / 3; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item .who small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: var(--fs-xs); }
+    .item > :nth-child(2) { grid-column: 2; grid-row: 2; justify-self: end; }
+    .item .at { grid-column: 2; grid-row: 1; text-align: right; white-space: nowrap; color: var(--muted); font-size: var(--fs-sm); }
+    @media (hover: hover) and (pointer: fine) { .item:hover { background: var(--hover); } }
+    .item[aria-current="true"] { background: var(--control); color: var(--heading); }
+    #detail h2 { margin-top: 0; }
+    #detail [role="status"]:empty { display: none; }
+    .back { display: none; margin-bottom: var(--s3); }
+    @media (max-width: 800px) { .back { display: inline-flex; } }
     textarea { width: 100%; min-height: 8rem; }
     pre { white-space: pre-wrap; font: inherit; }
+    .acts { align-items: flex-end; }
+    .snz { margin: 0; gap: var(--s1); align-items: flex-end; }
+    .label input { display: block; margin-top: var(--s1); }
   </style>
 </head>
 <body>
-<div class="page">
-  <div class="row">
-    <h2 style="margin:0">Replies</h2>
-    <select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
-  </div>
+<main class="page">
+  <header class="page-head">
+    <div><h1>Replies</h1><p>Cold email replies in one inbox. AI sorts each one and drafts an answer for you to edit and approve.</p></div>
+    <div class="actions"><select id="cat" aria-label="Filter by category"><option value="">All categories</option></select></div>
+  </header>
   <div class="cols">
     <div class="card" id="list"></div>
-    <div class="card" id="detail"><p class="muted">Select a reply.</p></div>
+    <div class="card" id="detail"><p class="muted">Select a reply to see its AI draft.</p></div>
   </div>
-</div>
+</main>
+<script src="/fmt.js"></script>
 <script>
 const CATS = ["interested","question","not_now","not_interested","out_of_office","unsubscribe","bounce"];
 const $ = id => document.getElementById(id);
-let all = [], sel = null;
-CATS.forEach(c => $("cat").append(new Option(c.replace(/_/g, " "), c)));
+const drafts = {};  // edited drafts by reply id: they survive a filter change, another pick and a failed action
+let all = [], sel = null, note = "", err = "";
+CATS.forEach(c => $("cat").append(new Option(fmt.label(c), c)));
 $("cat").onchange = load;
 
 function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text ?? ""; if (cls) e.className = cls; return e; }
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 async function api(path, method = "GET", body) {
   const r = await fetch("/api/replies" + path, {method, headers: {"Content-Type": "application/json"}, body: body && JSON.stringify(body)});
-  const data = await r.json();
-  if (!r.ok) { alert(data.detail || "Failed"); throw new Error(data.detail); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" && data.detail || "The server refused it");
   return data;
 }
 
 async function load() {
   all = await api("/list" + ($("cat").value ? "?category=" + $("cat").value : ""));
-  const box = $("list"); box.innerHTML = "";
-  if (!all.length) box.append(el("p", "No replies.", "muted"));
-  let campaign = null;  // the API returns rows ordered by campaign, then newest first
+  if (!all.some(r => r.id === sel)) sel = null;
+  if (sel == null && matchMedia("(min-width: 801px)").matches) sel = (all.find(r => r.status === "needs_answer") || all[0])?.id ?? null;
+  const box = $("list").cloneNode(false);  // keyed by id (campaign headings by name): fmt.morph below touches only the rows that changed
+  const key = (n, k) => (n.dataset.k = k, n);
+  if (!all.length) box.append(key(el("p", $("cat").value ? "No replies in this category." : "No replies yet.", "muted"), "none"));
+  let campaign, started = false;  // the API returns rows ordered by campaign, then newest first
+  const count = c => all.filter(r => r.campaign === c).length;
   for (const r of all) {
-    if (r.campaign !== campaign) { campaign = r.campaign; box.append(el("h3", campaign || "No campaign")); }
-    const b = el("button", `${r.from_addr} · ${r.category} · ${r.status.replace("_", " ")} · ${(r.received_at || "").slice(0, 10)}`, "item" + (r.id === sel ? " sel" : ""));
-    b.onclick = () => { sel = r.id; load(); };
+    if (!started || r.campaign !== campaign) { started = true; campaign = r.campaign; box.append(key(el("h2", `${campaign || "No campaign"} · ${count(campaign)}`), "c" + campaign)); }
+    const b = key(el("button", "", "item"), "r" + r.id);
+    if (r.id === sel) b.setAttribute("aria-current", "true");  // set while building: morph strips attributes the fresh node lacks
+    const who = el("span", r.subject || r.from_addr, "who"), st = el("span");
+    who.append(el("small", `${r.from_addr} · ${fmt.label(r.category)}`)); st.innerHTML = fmt.pill(r.status);
+    b.append(who, st, el("span", fmt.when(r.received_at, false), "at"));
+    b.onclick = async () => {  // handlers stay on the first node for this key: use the id only
+      if (sel !== r.id) note = err = "";
+      sel = r.id; await load();
+      if (matchMedia("(max-width: 800px)").matches) { $("detail").scrollIntoView({block: "start", behavior: smooth()}); $("detail").querySelector("h2")?.focus(); }
+    };
     box.append(b);
   }
+  fmt.morph($("list"), box);
   const cur = all.find(r => r.id === sel);
-  if (cur) open(cur);
+  if (cur) open(cur); else $("detail").replaceChildren(el("p", "Select a reply to see its AI draft.", "muted"));
 }
 
 function open(r) {
   const d = $("detail"); d.innerHTML = "";
-  d.append(el("h3", r.subject), el("p", `${r.from_addr} · ${r.category} · ${r.status.replace("_", " ")}`, "muted"), el("pre", r.body));
-  const ta = el("textarea", r.draft); ta.setAttribute("aria-label", "Draft reply");
-  const act = (label, fn, cls) => { const b = el("button", label, cls); b.onclick = async () => { await fn(); load(); }; return b; };
-  const when = document.createElement("input"); when.type = "date"; when.setAttribute("aria-label", "Follow-up date");
+  const back = el("button", "Back to list", "secondary back"); back.type = "button";
+  back.onclick = () => { const row = $("list").querySelector('[aria-current="true"]'); row?.scrollIntoView({block: "center", behavior: smooth()}); row?.focus(); };
+  const who = el("p", `${r.from_addr} · ${fmt.label(r.category)} · `, "muted"); who.insertAdjacentHTML("beforeend", fmt.pill(r.status));
+  const h = el("h2", r.subject); h.tabIndex = -1;
+  d.append(back, h, who, el("pre", r.body));
+  const ta = el("textarea"); ta.id = "draft"; ta.value = drafts[r.id] ?? r.draft ?? ""; ta.oninput = () => drafts[r.id] = ta.value;
+  const lab = el("label", "AI draft, edit before sending", "label"); lab.htmlFor = "draft";
+  const st = el("p", note, "muted"), er = el("p", err, "error"); st.setAttribute("role", "status"); er.setAttribute("role", "alert");
+  const when = document.createElement("input"); when.type = "date"; when.min = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);  // local today, not UTC
   const save = () => api(`/${r.id}/draft`, "PUT", {draft: ta.value});
-  const row = el("div", "", "row");
+  const act = (label, fn, done, cls) => {
+    const b = el("button", label, cls);
+    b.onclick = async () => {
+      b.disabled = true; b.setAttribute("aria-busy", "true"); note = err = ""; st.textContent = er.textContent = "";
+      try { await fn(); } catch (e) {
+        err = er.textContent = e.message + ". Nothing was sent. Try again.";
+        b.disabled = false; b.removeAttribute("aria-busy"); return;
+      }
+      note = done(); await load();
+    };
+    return b;
+  };
+  const snooze = act("Snooze", async () => { if (r.id in drafts) await save(); await api(`/${r.id}/snooze`, "POST", {until: when.value}); }, () => `Snoozed until ${fmt.day(when.value)}.`, "secondary");
+  snooze.disabled = true; when.oninput = () => snooze.disabled = !when.value;
+  const wl = el("label", "Snooze until ", "label"); wl.append(when);
+  const grp = el("div", "", "row snz"); grp.append(wl, snooze);
+  const row = el("div", "", "row acts");
   row.append(
-    act("Approve and send", async () => { await save(); await api(`/${r.id}/send`, "POST"); }),
-    when, act("Snooze", async () => { if (when.value) await api(`/${r.id}/snooze`, "POST", {until: when.value}); }, "secondary"),
-    act("Mark handled", () => api(`/${r.id}/handled`, "POST"), "secondary"),
+    act("Approve and send", async () => { await save(); await api(`/${r.id}/send`, "POST"); delete drafts[r.id]; }, () => "Sent."),
+    grp, act("Mark handled", async () => { await api(`/${r.id}/handled`, "POST"); delete drafts[r.id]; }, () => "Marked handled.", "secondary"),
   );
-  if (r.draft || ["interested", "question", "not_now"].includes(r.category)) d.append(ta);
-  d.append(row);
+  if (r.draft || ["interested", "question", "not_now"].includes(r.category)) d.append(lab, ta);
+  d.append(row, st, er);
 }
 load();
 </script>

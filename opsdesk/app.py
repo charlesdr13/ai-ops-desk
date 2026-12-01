@@ -1,4 +1,6 @@
 import hmac
+import re
+import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -17,6 +19,8 @@ WEB = Path(__file__).parent / "web"
 MAX_DEMO_BODY = 1_000_000
 DEMO_WRITES, DEMO_WINDOW_S = 30, 600  # per client IP, so one visitor cannot spend the day's AI budget
 DEMO_IPS_KEPT = 10_000
+VISITOR_COOKIE = "opsdesk_vid"
+VISITOR_ID = re.compile(r"[A-Za-z0-9_-]{16,32}")  # what token_urlsafe(16) makes: 22 chars
 
 
 def create_app() -> FastAPI:
@@ -59,6 +63,21 @@ def create_app() -> FastAPI:
             if "transfer-encoding" in request.headers or (n is not None and (not n.isdigit() or int(n) > MAX_DEMO_BODY)):
                 return JSONResponse({"detail": "public demo: request body over 1 MB or without a length"}, 413)
         return await call_next(request)
+
+    @app.middleware("http")
+    async def demo_visitor(request: Request, call_next):
+        # an unguessable per-browser id; handlers use it to keep one visitor's tickets and approvals from another
+        if not settings.PUBLIC_DEMO:
+            return await call_next(request)
+        vid = request.cookies.get(VISITOR_COOKIE, "")
+        fresh = not VISITOR_ID.fullmatch(vid)
+        if fresh:  # absent or malformed
+            vid = secrets.token_urlsafe(16)
+        request.state.visitor = vid
+        resp = await call_next(request)
+        if fresh:
+            resp.set_cookie(VISITOR_COOKIE, vid, max_age=30 * 86400, httponly=True, samesite="lax", secure=True)
+        return resp
 
     nav = []
     for name, mod in load_modules():

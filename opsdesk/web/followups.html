@@ -4,57 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Follow-ups</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
-    .scroll { overflow-x: auto; }
-    .stack > * + * { margin-top: 1rem; }
-    form.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .stack > * + * { margin-top: var(--s4); }
+    .stack > .page-head + * { margin-top: 0; }
+    #seqs { min-height: 88px; }
+    #enr, #qs { min-height: 132px; }  /* a header and two rows, so loading does not push later sections down */
+    @media (max-width: 720px) { #enr { min-height: 120px; } #enr td { white-space: nowrap; } }  /* a row stays one line on a phone; the table scrolls sideways */
+    #qf { align-items: flex-end; }
+    .label input, .label select { display: block; margin-top: var(--s1); }
+    [role="status"]:empty { display: none; }
   </style>
 </head>
 <body>
-<div class="page stack">
-  <section class="card"><h2>Sequences</h2><div id="seqs" class="scroll"></div></section>
-  <section class="card"><h2>Enrolled contacts</h2><div id="enr" class="scroll"></div></section>
+<main class="page stack">
+  <header class="page-head">
+    <div><h1>Follow-ups</h1><p>Email and SMS sequences that chase quiet contacts. A quote viewed and not accepted gets enrolled on its own.</p></div>
+  </header>
+  <section class="card"><h2>Sequences</h2><div id="seqs" class="scroll" tabindex="0" aria-label="Sequences"></div></section>
+  <section class="card"><h2>Enrolled contacts</h2><div id="enr" class="scroll" tabindex="0" aria-label="Enrolled contacts"></div></section>
   <section class="card">
     <h2>Quotes</h2>
-    <p class="muted">A quote viewed and not accepted after 7 days is enrolled on the next tick.</p>
+    <p class="muted">A quote viewed and not accepted after 7 days: the next tick enrolls it.</p>
     <form id="qf" class="row">
-      <input name="ref" placeholder="Ref" required size="8">
-      <input name="name" placeholder="Name" required>
-      <input name="email" type="email" placeholder="Email">
-      <input name="phone" placeholder="Phone" size="12">
-      <select name="status"><option>sent</option><option>viewed</option><option>accepted</option><option>declined</option></select>
+      <label class="label">Ref <input name="ref" placeholder="Q-1042…" required size="8" autocomplete="off" spellcheck="false"></label>
+      <label class="label">Name <input name="name" placeholder="Jane Doe…" required autocomplete="off"></label>
+      <label class="label">Email <input name="email" type="email" placeholder="name@company.com…" autocomplete="off" spellcheck="false"></label>
+      <label class="label">Phone <input name="phone" type="tel" placeholder="+1 555 0100…" size="12" autocomplete="off"></label>
+      <label class="label">Status <select name="status"><option value="sent">Sent</option><option value="viewed">Viewed</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
       <button>Save quote</button>
     </form>
-    <p id="err" class="muted"></p>
-    <div id="qs" class="scroll"></div>
+    <p id="ok" class="muted" role="status"></p>
+    <p id="err" class="error" role="alert"></p>
+    <div id="qs" class="scroll" tabindex="0" aria-label="Quotes"></div>
   </section>
-</div>
+</main>
+<script src="/fmt.js"></script>
 <script>
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
-const table = (head, rows) => rows.length
-  ? `<table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>` +
-    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + "</table>"
-  : '<p class="muted">Nothing yet.</p>';
+const esc = fmt.esc;
+// rows are [key, ...cells]; fmt.patch keeps a row whose cells did not change and lets a new one enter; num: column indexes aligned right
+const table = (head, rows, empty, num = []) => rows.length
+  ? `<table><thead><tr>${head.map((h, i) => `<th${num.includes(i) ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(([k, ...r]) => `<tr data-k="${esc(k)}">${r.map((c, i) => `<td${num.includes(i) ? ' class="num"' : ""}>${c}</td>`).join("")}</tr>`).join("") + "</tbody></table>"
+  : `<p class="muted">${empty}</p>`;
 const api = p => fetch("/api/followups/" + p).then(r => r.json());
 
 async function load() {
   const [seqs, enr, qs] = await Promise.all([api("sequences"), api("enrollments"), api("quotes")]);
-  document.getElementById("seqs").innerHTML = table(["Sequence", "Trigger", "Steps"], seqs.map(s =>
-    [esc(s.name), esc(s.trigger), s.steps.map(x => `day ${x.day_offset} ${esc(x.channel)}`).join(", ")]));
-  document.getElementById("enr").innerHTML = table(["Contact", "Sequence", "Status", "Next step", "Due"], enr.map(e =>
-    [esc(e.name), esc(e.sequence), esc(e.status + (e.stop_reason ? " (" + e.stop_reason + ")" : "")),
-     esc(e.next_channel || "-"), esc(e.next_due || "-")]));
-  document.getElementById("qs").innerHTML = table(["Ref", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
-    [esc(q.ref), esc(q.name), esc(q.status), esc(q.viewed_at || "-"), esc(q.amount)]));
+  fmt.patch(document.getElementById("seqs"), table(["Sequence", "Trigger", "Steps"], seqs.map(s =>
+    [s.id, esc(s.name), esc(fmt.label(s.trigger)), s.steps.map(x => `Day ${x.day_offset} ${esc(fmt.label(x.channel))}`).join(", ")]), "No sequences yet."));
+  fmt.patch(document.getElementById("enr"), table(["Contact", "Sequence", "Status", "Next step", "Due"], enr.map(e =>
+    [e.id, esc(e.name), esc(e.sequence), fmt.pill(e.status) + (e.stop_reason ? ` <span class="muted">${esc(fmt.label(e.stop_reason))}</span>` : ""),
+     esc(e.next_channel ? fmt.label(e.next_channel) : "-"), `<span class="nowrap">${esc(fmt.when(e.next_due))}</span>`]), "No enrolled contacts yet."));
+  fmt.patch(document.getElementById("qs"), table(["Ref", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
+    [q.ref, esc(q.ref), esc(q.name), fmt.pill(q.status), `<span class="nowrap">${esc(fmt.when(q.viewed_at))}</span>`, `<span class="nowrap">${esc(fmt.money(q.amount))}</span>`]), "No quotes yet.", [4]));
 }
 
 document.getElementById("qf").onsubmit = async ev => {
   ev.preventDefault();
-  const r = await fetch("/api/followups/quotes", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(Object.fromEntries(new FormData(ev.target)))});
-  document.getElementById("err").textContent = r.ok ? "" : "Could not save the quote.";
-  if (r.ok) { ev.target.reset(); load(); }
+  const btn = ev.submitter ?? ev.target.querySelector("button"), ok = document.getElementById("ok"), err = document.getElementById("err");
+  btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Saving…"; ok.textContent = err.textContent = "";
+  try {
+    const r = await fetch("/api/followups/quotes", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(Object.fromEntries(new FormData(ev.target)))});
+    if (r.ok) { ev.target.reset(); ok.textContent = "Quote saved."; load(); }
+    else {
+      const d = (await r.json().catch(() => ({}))).detail;
+      const why = Array.isArray(d) ? d.map(x => fmt.label(x.loc.at(-1)) + ": " + x.msg).join("; ") : typeof d === "string" ? d : "";
+      err.textContent = "Could not save the quote" + (why ? ": " + why : "") + ". Try again.";
+    }
+  } catch { err.textContent = "Could not save the quote: no connection. Try again."; }
+  finally { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Save quote"; }
 };
 load();
 </script>

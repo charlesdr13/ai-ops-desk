@@ -4,62 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Enrichment</title>
+  <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
+  try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <style>.scroll { overflow-x: auto; } .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }</style>
+  <style>
+    #detail > h3 { margin-top: var(--s6); } #rerun { margin-bottom: var(--s3); }
+    #up .label input, #up .label textarea { display: block; margin-top: var(--s1); }
+    #up textarea { width: 100%; }
+    #up .row { align-items: flex-start; }
+    #up .wide { flex: 1 1 100%; }
+    [role="status"]:empty { display: none; }
+    .link { background: none; border: 0; box-shadow: none; padding: 0; min-height: 0; color: var(--accent-text); font-weight: var(--w-medium); text-align: left; }
+    button.link:hover { background: none; text-decoration: underline; }
+    #batches tr:has([aria-current="true"]) > td { background: var(--control); }
+  </style>
 </head>
 <body>
-<div class="page">
-  <h2>Lead enrichment</h2>
+<main class="page">
+  <header class="page-head">
+    <div><h1>Lead enrichment</h1><p>Upload a CSV of company domains. AI adds the company, industry, mail provider and a fit score for your ideal customer.</p></div>
+  </header>
   <form class="card" id="up">
-    <div class="row"><input type="file" name="file" accept=".csv" required>
-      <input name="name" placeholder="Batch name"></div>
-    <div class="row"><textarea name="icp" rows="2" placeholder="Ideal customer profile (what a good fit looks like)" style="flex:1;min-width:14rem"></textarea>
-      <button>Upload CSV</button></div>
+    <div class="row"><label class="label">CSV file<input type="file" name="file" accept=".csv" required></label>
+      <label class="label">Batch name (optional)<input name="name" autocomplete="off" placeholder="e.g. March leads…"></label></div>
+    <div class="row"><label class="label wide">Ideal customer profile<textarea name="icp" rows="2" placeholder="What a good fit looks like…"></textarea></label></div>
+    <div class="row"><button>Upload CSV</button></div>
     <p class="muted">CSV with a <code>domain</code> column and an optional <code>company</code> column.</p>
-    <p id="err" class="error"></p>
+    <p id="ok" class="muted" role="status"></p>
+    <p id="err" class="error" role="alert"></p>
   </form>
-  <h3>Batches</h3>
-  <div class="scroll"><table id="batches"></table></div>
+  <h2>Batches</h2>
+  <div class="scroll" tabindex="0" aria-label="Batches"><table id="batches"></table></div>
+  <p id="rerr" class="error" role="alert"></p>
   <div id="detail"></div>
-</div>
+</main>
+<script src="/fmt.js"></script>
 <script>
-let cur = null;
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let cur = null, shown = null, todo = true;  // shown: the batch the detail holds; todo: it still has rows not done
+const esc = fmt.esc;
+const $ = id => document.getElementById(id);
 const API = "/api/enrich/batches";
 
 async function loadBatches() {
   const bs = await (await fetch(API)).json();
-  document.getElementById("batches").innerHTML =
-    "<tr><th>Batch</th><th>Progress</th><th>Failed</th><th></th></tr>" + bs.map(b =>
-      `<tr><td><a href="#" data-id="${b.id}">${esc(b.name)}</a></td><td>${b.done}/${b.total}</td><td>${b.failed}</td>` +
-      `<td><a href="${API}/${b.id}.csv">Export CSV</a></td></tr>`).join("");
-  if (cur) loadDetail(cur);
+  if (!cur && bs.length) cur = bs[0].id;
+  // keyed rows: the 3s poll rewrites only the cells whose numbers moved, and a new batch enters
+  fmt.patch($("batches"),
+    "<thead><tr><th>Batch</th><th class=\"num\">Progress</th><th class=\"num\">Failed</th><th>Export</th></tr></thead><tbody>" + (bs.length ? bs.map(b =>
+      `<tr data-k="${b.id}"><td><button type="button" class="link" data-id="${b.id}"${b.id == cur ? ' aria-current="true"' : ""}>${esc(b.name)}</button></td><td class="num">${b.done}/${b.total}</td><td class="num">${b.failed}</td>` +
+      `<td><a href="${API}/${b.id}.csv" download>Export CSV</a></td></tr>`).join("") :
+      '<tr data-k="none"><td colspan="4" class="muted">No batches yet. Upload a CSV above.</td></tr>') + "</tbody>");
+  if (cur && (todo || shown !== cur)) loadDetail(cur);  // a finished batch is not fetched again
 }
 
 async function loadDetail(id) {
   cur = id;
   const b = await (await fetch(`${API}/${id}`)).json();
-  const todo = b.rows.some(r => r.status !== "done");
-  document.getElementById("detail").innerHTML =
-    `<h3>${esc(b.name)}</h3><p class="muted">ICP: ${esc(b.icp) || "none"}</p>` +
+  shown = id; todo = b.rows.some(r => r.status !== "done");
+  fmt.patch($("detail"),
+    `<h3>${esc(b.name)}</h3><p class="muted">Ideal customer: ${esc(b.icp) || "Not set"}</p>` +
     (todo ? `<button class="secondary" id="rerun">Run again (skips done rows)</button>` : "") +
-    `<div class="scroll"><table><tr><th>Fit</th><th>Domain</th><th>Company</th><th>Industry</th><th>Mail</th><th>Summary</th><th>Status</th></tr>` +
-    b.rows.map(r => `<tr><td>${r.fit_score ?? ""}</td><td>${esc(r.domain)}</td><td>${esc(r.company_name)}</td>` +
-      `<td>${esc(r.industry)}</td><td>${esc(r.mail_provider)}</td><td title="${esc(r.fit_reason)}">${esc(r.summary)}</td>` +
-      `<td>${esc(r.status)}${r.error ? ": " + esc(r.error) : ""}</td></tr>`).join("") + "</table></div>";
-  const btn = document.getElementById("rerun");
-  if (btn) btn.onclick = () => fetch(`${API}/${id}/run`, {method: "POST"}).then(loadBatches);
+    `<div class="scroll" tabindex="0" aria-label="Rows in this batch"><table><thead><tr><th class="num">Fit</th><th>Domain</th><th>Company</th><th>Industry</th><th>Mail</th><th>Summary</th><th>Status</th></tr></thead><tbody>` +
+    b.rows.map(r => `<tr data-k="${r.id}"><td class="num">${r.fit_score ?? ""}</td><td>${esc(r.domain)}</td><td>${esc(r.company_name)}</td>` +
+      `<td>${esc(fmt.label(r.industry))}</td><td>${esc(fmt.label(r.mail_provider))}</td><td>${esc(r.summary)}${r.fit_reason ? `<div class="muted">${esc(r.fit_reason)}</div>` : ""}</td>` +
+      `<td>${fmt.pill(r.status)}${r.error ? " " + esc(r.error) : ""}</td></tr>`).join("") + "</tbody></table></div>");
 }
 
-document.getElementById("batches").onclick = e => {
-  if (e.target.dataset.id) { e.preventDefault(); loadDetail(e.target.dataset.id); }
+$("detail").onclick = e => {  // one handler: the button is patched in place, never recreated
+  if (e.target.id !== "rerun") return;
+  const b = e.target; b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Running…"; $("rerr").textContent = ""; todo = true;
+  fetch(`${API}/${cur}/run`, {method: "POST"}).then(r => { if (!r.ok) throw new Error(r.statusText || "The server refused it"); }).then(loadBatches)
+    .catch(x => $("rerr").textContent = x.message + ". Try again.");
 };
-document.getElementById("up").onsubmit = async e => {
+$("batches").onclick = e => {
+  const id = e.target.closest("[data-id]")?.dataset.id;
+  if (id) { cur = id; loadBatches(); }
+};
+$("up").onsubmit = async e => {
   e.preventDefault();
-  const r = await fetch(API, {method: "POST", body: new FormData(e.target)});
-  const j = await r.json();
-  document.getElementById("err").textContent = r.ok ? "" : j.detail;
-  if (r.ok) { e.target.reset(); cur = j.id; loadBatches(); }
+  const btn = e.submitter ?? e.target.querySelector("button");
+  btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Uploading…"; $("ok").textContent = $("err").textContent = "";
+  try {
+    const r = await fetch(API, {method: "POST", body: new FormData(e.target)});
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { e.target.reset(); $("ok").textContent = "Batch added."; cur = j.id; loadBatches(); }
+    else $("err").textContent = (typeof j.detail === "string" && j.detail || "Upload failed") + ". Check the file has a domain column and try again.";
+  } catch { $("err").textContent = "Upload failed. Check your connection and try again."; }
+  finally { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Upload CSV"; }
 };
 loadBatches();
 setInterval(loadBatches, 3000);

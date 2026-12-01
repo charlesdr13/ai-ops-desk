@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE TABLE IF NOT EXISTS pending_actions (
     id INTEGER PRIMARY KEY, tool TEXT NOT NULL, args TEXT NOT NULL, actor TEXT,
     status TEXT NOT NULL DEFAULT 'pending',  -- pending | running | approved | rejected | failed | rolled_back
-    result TEXT, error TEXT, decided_by TEXT, reason TEXT, created_at TEXT, decided_at TEXT);
+    result TEXT, error TEXT, decided_by TEXT, reason TEXT, created_at TEXT, decided_at TEXT, ref TEXT);
 CREATE TABLE IF NOT EXISTS audit_log (
     id INTEGER PRIMARY KEY, action_id INTEGER, event TEXT, actor TEXT, detail TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS outbox (
@@ -48,6 +48,11 @@ def migrate() -> None:
     for col, kind in (("latency_ms", "INTEGER"), ("cost_usd", "REAL"), ("ref", "TEXT")):
         if col not in have:  # databases made before these columns existed
             conn.execute(f"ALTER TABLE llm_calls ADD COLUMN {col} {kind}")
+    if "ref" not in {r["name"] for r in conn.execute("PRAGMA table_info(pending_actions)")}:
+        conn.execute("ALTER TABLE pending_actions ADD COLUMN ref TEXT")  # what raised the action, e.g. ticket:12
     for _, mod in load_modules():
         conn.executescript(getattr(mod, "SCHEMA", "") or "")
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}
+    if cols and "owner" not in cols:  # no tickets table when the desk module is not loaded
+        conn.execute("ALTER TABLE tickets ADD COLUMN owner TEXT")  # visitor id in the public demo; NULL otherwise
     conn.close()
