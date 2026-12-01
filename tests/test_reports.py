@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from opsdesk.app import create_app
@@ -5,6 +6,17 @@ from opsdesk.db import connect
 from opsdesk.modules import reports
 
 DAY = "2026-12-01"
+KEEP = {"jobs", "llm_calls", "pending_actions", "audit_log", "outbox", "reports"}
+
+
+@pytest.fixture(autouse=True)
+def only_core_tables():
+    # other installed modules create their tables in migrate(); these tests set up their own
+    c = connect()
+    c.execute("PRAGMA foreign_keys = OFF")
+    for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+        if t not in KEEP:
+            c.execute(f"DROP TABLE {t}")
 
 
 def n(table):
