@@ -24,6 +24,8 @@ The default `LLM_PROVIDER=mock` returns canned, keyword-based answers. No networ
 
 Set `PUBLIC_DEMO=true`. The app then never sends email or Telegram (whatever else is configured), never fetches the web pages visitors type into enrichment, rejects request bodies over 1 MB, allows each visitor IP 30 writes per 10 minutes, and the worker wipes and re-seeds all data on start and every 6 hours (the `llm_calls` spend ledger is kept, so a reset never refills the AI budget). There is no login: anyone with the link can approve, reject and upload, which is the point of a demo.
 
+Behind a proxy, every visitor arrives from the proxy's address. `deploy/worker/` is a Cloudflare Worker front door that passes the visitor's IP in `X-Visitor-IP` with a shared secret; set the same value as `PROXY_SECRET` on the app and the Worker. Without the secret the header is ignored.
+
 ## Use a real model
 
 The live demo runs DeepSeek V4.1 Flash Ultrafast through OpenGateway (OpenAI-style API). A desk request takes three AI calls, about 1 second each, and costs about $0.001.

@@ -87,6 +87,18 @@ def test_demo_rate_limits_writes_per_ip(monkeypatch):
     assert c.post("/api/desk/requests", json={"text": "x"}, headers=me).status_code == 200
 
 
+def test_proxy_names_the_visitor_only_with_the_secret(monkeypatch):
+    monkeypatch.setenv("PUBLIC_DEMO", "true")
+    monkeypatch.setenv("PROXY_SECRET", "s3cret")
+    c = TestClient(create_app())
+    post = lambda h: c.post("/api/reports/run", headers={"cf-connecting-ip": "198.51.100.1", **h}).status_code
+    assert [post({"x-proxy-secret": "s3cret", "x-visitor-ip": "203.0.113.7"}) for _ in range(30)] == [200] * 30
+    assert post({"x-proxy-secret": "s3cret", "x-visitor-ip": "203.0.113.7"}) == 429
+    assert post({"x-proxy-secret": "s3cret", "x-visitor-ip": "203.0.113.8"}) == 200  # another visitor, same proxy
+    assert post({"x-proxy-secret": "wrong", "x-visitor-ip": "203.0.113.9"}) == 200  # header ignored: counts the proxy
+    assert [post({"x-visitor-ip": f"10.1.0.{i}"}) for i in range(30)][-1] == 429  # faked without the secret: one bucket
+
+
 def test_reset_keeps_the_spend_ledger():
     connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, created_at) VALUES ('opengateway', 1, 0.4, 'x')")
     cli.reset_demo()
