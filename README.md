@@ -18,6 +18,10 @@ uv run pytest -q
 
 The default `LLM_PROVIDER=mock` returns canned, keyword-based answers. No network, no key. Outbound email, SMS and Telegram are only written to the `outbox` table.
 
+## Host it publicly
+
+Set `PUBLIC_DEMO=true`. The app then never sends email or Telegram (whatever else is configured), never fetches the web pages visitors type into enrichment, rejects request bodies over 1 MB, and the worker wipes and re-seeds all data on start and every 6 hours. There is no login: anyone with the link can approve, reject and upload, which is the point of a demo.
+
 ## Switch to OpenRouter
 
 ```sh

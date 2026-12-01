@@ -37,7 +37,7 @@ def send(channel: Literal["email", "sms", "telegram"], to: str, subject: str, bo
         "email": _email if settings.SMTP_HOST else None,
         "telegram": _telegram if settings.TELEGRAM_BOT_TOKEN and (to or settings.TELEGRAM_CHAT_ID) else None,
     }.get(channel)  # sms has no real sender
-    if sender:
+    if sender and not settings.PUBLIC_DEMO:  # a public demo never delivers, whatever is configured
         try:
             sender(to, subject, body)
             conn.execute("UPDATE outbox SET status='sent' WHERE id=?", (cur.lastrowid,))

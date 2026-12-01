@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from opsdesk import jobs
+from opsdesk.config import settings
 from opsdesk.db import connect, now
 from opsdesk.llm import complete_json
 from opsdesk.tools import tool
@@ -41,6 +42,8 @@ COLUMNS = ["domain", "company_name", "industry", "summary", "services", "mail_pr
 
 
 def fetch_page(domain: str) -> tuple[int, str]:
+    if settings.PUBLIC_DEMO:  # strangers must not make the server request addresses they pick
+        return 200, f"<title>{html.escape(domain)}</title><p>Public demo: live page fetching is off. Run it locally to fetch {html.escape(domain)}.</p>"
     r = httpx.get(f"https://{domain}", timeout=10, follow_redirects=True)
     return r.status_code, r.text
 

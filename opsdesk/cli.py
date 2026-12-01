@@ -12,14 +12,33 @@ def _each_module(hook: str, *args):
             fn(*args)
 
 
+DEMO_RESET_S = 6 * 3600
+
+
+def reset_demo() -> None:
+    """Wipe every table and re-seed, so nothing a public visitor leaves survives."""
+    conn = connect()
+    conn.execute("PRAGMA foreign_keys=OFF")  # delete in any order
+    for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+        conn.execute(f'DELETE FROM "{t}"')
+    conn.execute("PRAGMA foreign_keys=ON")
+    _each_module("seed", conn)
+
+
 def _worker(tick_every: float = 30.0) -> None:
     import time
     import traceback
 
     from opsdesk import jobs
 
+    from opsdesk.config import settings
+
     last_tick = 0.0
+    last_reset = None
     while True:
+        if settings.PUBLIC_DEMO and (last_reset is None or time.monotonic() - last_reset >= DEMO_RESET_S):
+            last_reset = time.monotonic()
+            reset_demo()
         if time.monotonic() - last_tick >= tick_every:
             last_tick = time.monotonic()
             for name, mod in load_modules():
