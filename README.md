@@ -4,6 +4,8 @@ A self-hosted AI operations desk for a small service business. Requests come in,
 
 Portfolio project, written from scratch. Nothing is sent anywhere by default.
 
+**Live demo:** https://ai-ops-desk.onrender.com (public demo mode: nothing is really sent, data resets every 6 hours; on the free plan the first load after a quiet spell can take up to a minute).
+
 ## Quickstart
 
 ```sh
