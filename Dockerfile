@@ -8,4 +8,5 @@ RUN uv sync --no-dev
 ENV PATH="/app/.venv/bin:$PATH" OPSDESK_DB=/data/opsdesk.db
 VOLUME /data
 EXPOSE 8000
-CMD ["sh", "entrypoint.sh"]  # sh, so a host that drops the exec bit still starts
+# sh, so a host that drops the exec bit still starts
+CMD ["sh", "entrypoint.sh"]
