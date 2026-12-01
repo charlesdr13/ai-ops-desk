@@ -3,10 +3,11 @@ contacts, and sends due steps through outbox.send (once each)."""
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from opsdesk import llm, outbox, tools
+from opsdesk import llm, outbox, tools, visitor
+from opsdesk.config import settings
 from opsdesk.db import connect
 
 NAV = {"title": "Follow-ups", "page": "followups.html"}
@@ -24,15 +25,16 @@ CREATE TABLE IF NOT EXISTS fu_enrollments (
     name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
     trigger_ref TEXT NOT NULL, enrolled_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'active',  -- active | done | converted | stopped
-    stop_reason TEXT NOT NULL DEFAULT '', UNIQUE (sequence_id, trigger_ref));
+    stop_reason TEXT NOT NULL DEFAULT '', owner TEXT, UNIQUE (sequence_id, trigger_ref));
 CREATE TABLE IF NOT EXISTS fu_sent (
     enrollment_id INTEGER NOT NULL, step_id INTEGER NOT NULL, outbox_id INTEGER, sent_at TEXT NOT NULL,
     PRIMARY KEY (enrollment_id, step_id));
 CREATE TABLE IF NOT EXISTS quotes (
     ref TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL DEFAULT '', phone TEXT NOT NULL DEFAULT '',
     amount REAL NOT NULL DEFAULT 0, status TEXT NOT NULL,  -- sent | viewed | accepted | declined
-    viewed_at TEXT, updated_at TEXT NOT NULL);
+    viewed_at TEXT, updated_at TEXT NOT NULL, owner TEXT);
 """
+OWNED = ("fu_enrollments", "quotes")
 
 router = APIRouter()
 
@@ -60,11 +62,11 @@ def _render(text: str, e) -> str:
     return text.format_map(_Fields(name=e["name"], email=e["email"]))
 
 
-def _enroll(conn, sequence_id, name, email, phone, trigger_ref) -> int:
+def _enroll(conn, sequence_id, name, email, phone, trigger_ref, owner=None) -> int:
     conn.execute(
-        "INSERT OR IGNORE INTO fu_enrollments (sequence_id, name, email, phone, trigger_ref, enrolled_at)"
-        " VALUES (?,?,?,?,?,?)",
-        (sequence_id, name, email, phone, trigger_ref, _ts(clock())),
+        "INSERT OR IGNORE INTO fu_enrollments (sequence_id, name, email, phone, trigger_ref, enrolled_at, owner)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (sequence_id, name, email, phone, trigger_ref, _ts(clock()), owner),
     )
     return conn.execute(
         "SELECT id FROM fu_enrollments WHERE sequence_id=? AND trigger_ref=?", (sequence_id, trigger_ref)
@@ -96,7 +98,7 @@ def _enroll_rule(conn):
     cutoff = clock() - timedelta(days=RULE_DAYS)
     for q in conn.execute("SELECT * FROM quotes WHERE status='viewed' AND viewed_at IS NOT NULL"):
         if _parse(q["viewed_at"]) <= cutoff:
-            _enroll(conn, seq["id"], q["name"], q["email"], q["phone"], f"quote:{q['ref']}")
+            _enroll(conn, seq["id"], q["name"], q["email"], q["phone"], f"quote:{q['ref']}", q["owner"])
 
 
 def _body(step, e) -> str:
@@ -189,7 +191,7 @@ class Quote(BaseModel):
 
 
 @router.post("/quotes")
-def upsert_quote(q: Quote):
+def upsert_quote(q: Quote, request: Request):
     conn = connect()
     viewed = q.viewed_at
     if q.status in ("viewed", "accepted", "declined") and not viewed:
@@ -199,19 +201,23 @@ def upsert_quote(q: Quote):
             _parse(viewed)
         except ValueError:
             raise HTTPException(422, "viewed_at must be ISO-8601") from None
-    conn.execute(
-        "INSERT INTO quotes (ref, name, email, phone, amount, status, viewed_at, updated_at) VALUES (?,?,?,?,?,?,?,?)"
+    cur = conn.execute(
+        "INSERT INTO quotes (ref, name, email, phone, amount, status, viewed_at, updated_at, owner) VALUES (?,?,?,?,?,?,?,?,?)"
         " ON CONFLICT(ref) DO UPDATE SET name=excluded.name, email=excluded.email, phone=excluded.phone,"
         " amount=excluded.amount, status=excluded.status, updated_at=excluded.updated_at,"
-        " viewed_at=COALESCE(excluded.viewed_at, quotes.viewed_at)",
-        (q.ref, q.name, q.email, q.phone, q.amount, q.status, viewed, _ts(clock())),
+        " viewed_at=COALESCE(excluded.viewed_at, quotes.viewed_at)"
+        " WHERE quotes.owner IS excluded.owner",  # only the visitor who made a quote (or anyone, off the demo) can change it
+        (q.ref, q.name, q.email, q.phone, q.amount, q.status, viewed, _ts(clock()), visitor.of(request)),
     )
+    if not cur.rowcount:
+        raise HTTPException(409, f"quote {q.ref!r} already exists")
     return dict(conn.execute("SELECT * FROM quotes WHERE ref=?", (q.ref,)).fetchone())
 
 
 @router.get("/quotes")
-def list_quotes():
-    return [dict(r) for r in connect().execute("SELECT * FROM quotes ORDER BY updated_at DESC, ref")]
+def list_quotes(request: Request):
+    cond, args = visitor.where(request)
+    return [dict(r) for r in connect().execute(f"SELECT * FROM quotes WHERE {cond} ORDER BY updated_at DESC, ref", args)]
 
 
 @router.get("/sequences")
@@ -225,10 +231,11 @@ def list_sequences():
 
 
 @router.get("/enrollments")
-def list_enrollments():
+def list_enrollments(request: Request):
     conn = connect()
     out = []
-    for e in conn.execute("SELECT e.*, q.name AS sequence FROM fu_enrollments e JOIN fu_sequences q ON q.id=e.sequence_id ORDER BY e.id DESC"):
+    cond, args = visitor.where(request, "e.owner")
+    for e in conn.execute(f"SELECT e.*, q.name AS sequence FROM fu_enrollments e JOIN fu_sequences q ON q.id=e.sequence_id WHERE {cond} ORDER BY e.id DESC", args):
         nxt = conn.execute(
             "SELECT day_offset, channel FROM fu_steps WHERE sequence_id=? AND id NOT IN"
             " (SELECT step_id FROM fu_sent WHERE enrollment_id=?) ORDER BY day_offset, id LIMIT 1",
@@ -244,10 +251,11 @@ class Mark(BaseModel):
 
 
 @router.post("/enrollments/{enrollment_id}/status")
-def mark_enrollment(enrollment_id: int, m: Mark):
+def mark_enrollment(enrollment_id: int, m: Mark, request: Request):
+    cond, args = visitor.where(request)
     cur = connect().execute(
-        "UPDATE fu_enrollments SET status=?, stop_reason='marked manually' WHERE id=? AND status='active'",
-        (m.status, enrollment_id),
+        f"UPDATE fu_enrollments SET status=?, stop_reason='marked manually' WHERE id=? AND status='active' AND {cond}",
+        (m.status, enrollment_id, *args),
     )
     if not cur.rowcount:
         raise HTTPException(404, "no active enrollment with that id")
@@ -277,4 +285,11 @@ def enroll_tool(a: EnrollArgs) -> dict:
     if not seq:
         raise tools.ToolError(f"no sequence {a.sequence!r}")
     ref = a.trigger_ref or f"manual:{a.email or a.phone or a.name}"
-    return {"enrollment_id": _enroll(conn, seq["id"], a.name, a.email, a.phone, ref)}
+    owner = visitor.acting_owner(conn)
+    if settings.PUBLIC_DEMO:  # agent refs get their own per-owner key, so none can take or probe a quote:<ref>
+        ref = f"agent:{owner or ''}:{ref}"
+    eid = _enroll(conn, seq["id"], a.name, a.email, a.phone, ref, owner)
+    row = conn.execute("SELECT owner FROM fu_enrollments WHERE id=?", (eid,)).fetchone()
+    if row["owner"] != owner:  # same sequence+ref already belongs to someone else; never hand out (or roll back) theirs
+        raise tools.ToolError("already enrolled")
+    return {"enrollment_id": eid}

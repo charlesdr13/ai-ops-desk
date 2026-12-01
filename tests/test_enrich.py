@@ -103,4 +103,4 @@ def test_seed_and_lookup_tool(client):
 def test_export_leaves_empty_cells_empty():
     b = connect().execute("INSERT INTO enrich_batches (name) VALUES ('x')").lastrowid
     connect().execute("INSERT INTO enrich_rows (batch_id, domain) VALUES (?, 'a.example')", (b,))
-    assert "'" not in enrich.export(b).body.decode()
+    assert "'" not in enrich.export(b, None).body.decode()

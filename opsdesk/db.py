@@ -52,6 +52,9 @@ def migrate() -> None:
         conn.execute("ALTER TABLE pending_actions ADD COLUMN ref TEXT")  # what raised the action, e.g. ticket:12
     for _, mod in load_modules():
         conn.executescript(getattr(mod, "SCHEMA", "") or "")
+        for t in getattr(mod, "OWNED", ()):  # tables holding visitor-entered rows; databases made before `owner` existed
+            if "owner" not in {r["name"] for r in conn.execute(f"PRAGMA table_info({t})")}:
+                conn.execute(f"ALTER TABLE {t} ADD COLUMN owner TEXT")
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}
     if cols and "owner" not in cols:  # no tickets table when the desk module is not loaded
         conn.execute("ALTER TABLE tickets ADD COLUMN owner TEXT")  # visitor id in the public demo; NULL otherwise

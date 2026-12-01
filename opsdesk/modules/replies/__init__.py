@@ -2,10 +2,10 @@
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from opsdesk import jobs, outbox
+from opsdesk import jobs, outbox, visitor
 from opsdesk.db import connect, now
 from opsdesk.llm import complete_json, complete_text
 from opsdesk.tools import tool
@@ -16,7 +16,9 @@ CREATE TABLE IF NOT EXISTS replies (
     id INTEGER PRIMARY KEY, thread_id TEXT NOT NULL, campaign TEXT, from_addr TEXT NOT NULL, to_addr TEXT,
     subject TEXT, body TEXT, category TEXT, draft TEXT,
     status TEXT NOT NULL DEFAULT 'needs_answer',  -- needs_answer | snoozed | sent | handled | no_action
-    snooze_until TEXT, received_at TEXT, sent_at TEXT);
+    snooze_until TEXT, received_at TEXT, sent_at TEXT, owner TEXT);
+-- a visitor's own wording of a sample reply's draft; the sample row itself is never edited in the demo
+CREATE TABLE IF NOT EXISTS reply_drafts (reply_id INTEGER NOT NULL, visitor TEXT NOT NULL, draft TEXT NOT NULL, PRIMARY KEY (reply_id, visitor));
 CREATE TABLE IF NOT EXISTS suppression (email TEXT PRIMARY KEY, reason TEXT, created_at TEXT);
 """
 Category = Literal["interested", "question", "not_now", "not_interested", "out_of_office", "unsubscribe", "bounce"]
@@ -30,6 +32,7 @@ KEYWORDS = [  # first match wins; the mock classifier only
     ("interested", ("interested", "book", "demo", "call", "sounds good")),
     ("question", ("?", "how ", "pricing", "price")),
 ]
+OWNED = ("replies",)
 router = APIRouter()
 
 
@@ -63,7 +66,7 @@ def _mock_draft(reply: Inbound, category: str) -> str:
     }[category]
 
 
-def ingest(reply: Inbound) -> dict:
+def ingest(reply: Inbound, request: Request | None = None) -> dict:
     conn = connect()
     addr = reply.from_addr.strip().lower()
     category = _classify(reply)
@@ -79,11 +82,12 @@ def ingest(reply: Inbound) -> dict:
         )
     status = "needs_answer" if draft else "no_action"
     cur = conn.execute(
-        "INSERT INTO replies (thread_id, campaign, from_addr, to_addr, subject, body, category, draft, status, received_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (reply.thread_id, reply.campaign, addr, reply.to_addr, reply.subject, reply.body, category, draft, status, now()),
+        "INSERT INTO replies (thread_id, campaign, from_addr, to_addr, subject, body, category, draft, status, received_at, owner)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        (reply.thread_id, reply.campaign, addr, reply.to_addr, reply.subject, reply.body, category, draft, status, now(),
+         visitor.of(request)),
     )
-    return get(cur.lastrowid)
+    return get(cur.lastrowid, request)
 
 
 def suppress(email: str, reason: str) -> None:
@@ -92,24 +96,35 @@ def suppress(email: str, reason: str) -> None:
     )
 
 
-def get(reply_id: int) -> dict:
+def _own_drafts(rows: list[dict], request) -> list[dict]:
+    """Show this visitor their own wording on sample replies."""
+    v = visitor.of(request)
+    if v and rows:
+        mine = dict(connect().execute("SELECT reply_id, draft FROM reply_drafts WHERE visitor=?", (v,)).fetchall())
+        for r in rows:
+            r["draft"] = mine.get(r["id"], r["draft"]) if r["owner"] is None else r["draft"]
+    return rows
+
+
+def get(reply_id: int, request=None) -> dict:
     row = connect().execute("SELECT * FROM replies WHERE id=?", (reply_id,)).fetchone()
-    if row is None:
+    if row is None or not visitor.sees(request, row["owner"]):
         raise LookupError(f"no reply {reply_id}")
-    return dict(row)
+    return _own_drafts([dict(row)], request)[0]
 
 
-def listing(category: str | None = None, status: str | None = None) -> list[dict]:
+def listing(category: str | None = None, status: str | None = None, request=None) -> list[dict]:
+    cond, args = visitor.where(request)
     rows = connect().execute(
-        "SELECT * FROM replies WHERE (?1 IS NULL OR category=?1) AND (?2 IS NULL OR status=?2)"
-        " ORDER BY campaign, received_at DESC, id DESC", (category, status),
+        "SELECT * FROM replies WHERE (?1 IS NULL OR category=?1) AND (?2 IS NULL OR status=?2) AND " + cond.replace("?", "?3") +
+        " ORDER BY campaign, received_at DESC, id DESC", (category, status, *args),
     ).fetchall()
-    return [dict(r) for r in rows]
+    return _own_drafts([dict(r) for r in rows], request)
 
 
-def send_reply(reply_id: int) -> dict:
+def send_reply(reply_id: int, request=None) -> dict:
     """The one send path: refuses suppressed addresses, goes through the outbox."""
-    r = get(reply_id)
+    r = get(reply_id, request)
     if connect().execute("SELECT 1 FROM suppression WHERE email=?", (r["from_addr"],)).fetchone():
         raise ValueError(f"{r['from_addr']} is suppressed")
     if r["status"] == "sent":
@@ -133,16 +148,16 @@ def send_reply(reply_id: int) -> dict:
     return {"reply_id": reply_id, "outbox_id": outbox_id}
 
 
-def snooze(reply_id: int, until: str) -> dict:
+def snooze(reply_id: int, until: str, request=None) -> dict:
     """until: ISO date or datetime (a bare date means 09:00 UTC)."""
     when = datetime.fromisoformat(until)
     if when.tzinfo is None:
         when = when.replace(tzinfo=UTC, hour=9) if len(until) <= 10 else when.replace(tzinfo=UTC)
     run_at = when.astimezone(UTC).isoformat(timespec="seconds")
-    r = get(reply_id)
+    r = get(reply_id, request)
     connect().execute("UPDATE replies SET status='snoozed', snooze_until=? WHERE id=?", (run_at, reply_id))
     jobs.enqueue("replies.snooze_due", {"reply_id": reply_id, "thread_id": r["thread_id"]}, run_at=run_at)
-    return get(reply_id)
+    return get(reply_id, request)
 
 
 @jobs.handler("replies.snooze_due")
@@ -198,37 +213,41 @@ class SnoozeBody(BaseModel):
 
 
 @router.post("/inbound")
-def inbound(reply: Inbound):
-    return ingest(reply)
+def inbound(reply: Inbound, request: Request):
+    return ingest(reply, request)
 
 
 @router.get("/list")
-def list_replies(category: str | None = None, status: str | None = None):
-    return listing(category, status)
+def list_replies(request: Request, category: str | None = None, status: str | None = None):
+    return listing(category, status, request)
 
 
 @router.put("/{reply_id}/draft")
-def save_draft(reply_id: int, b: DraftBody):
-    _guard(get, reply_id)
-    connect().execute("UPDATE replies SET draft=? WHERE id=?", (b.draft, reply_id))
-    return get(reply_id)
+def save_draft(reply_id: int, b: DraftBody, request: Request):
+    row = _guard(get, reply_id, request)
+    v = visitor.of(request)
+    if v and row["owner"] is None:  # a sample: keep this visitor's wording apart from everyone else's
+        connect().execute("INSERT OR REPLACE INTO reply_drafts (reply_id, visitor, draft) VALUES (?,?,?)", (reply_id, v, b.draft))
+    else:
+        connect().execute("UPDATE replies SET draft=? WHERE id=?", (b.draft, reply_id))
+    return get(reply_id, request)
 
 
 @router.post("/{reply_id}/send")  # a human clicked the button, so no approval step
-def send(reply_id: int):
-    return _guard(send_reply, reply_id)
+def send(reply_id: int, request: Request):
+    return _guard(send_reply, reply_id, request)
 
 
 @router.post("/{reply_id}/snooze")
-def snooze_reply(reply_id: int, b: SnoozeBody):
-    return _guard(snooze, reply_id, b.until)
+def snooze_reply(reply_id: int, b: SnoozeBody, request: Request):
+    return _guard(snooze, reply_id, b.until, request)
 
 
 @router.post("/{reply_id}/handled")
-def handled(reply_id: int):
-    _guard(get, reply_id)
+def handled(reply_id: int, request: Request):
+    _guard(get, reply_id, request)
     connect().execute("UPDATE replies SET status='handled' WHERE id=?", (reply_id,))
-    return get(reply_id)
+    return get(reply_id, request)
 
 
 def seed(conn) -> None:

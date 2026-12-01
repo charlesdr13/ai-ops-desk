@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
+from opsdesk import visitor
 from opsdesk.db import connect, now
 
 
@@ -78,6 +79,7 @@ def approve(action_id: int, approver: str) -> dict:
     row = _load(conn, action_id, "pending")
     t = _tools[row["tool"]]  # before the claim, so an unknown tool leaves the action pending
     _claim(conn, action_id, "pending", "running")  # a concurrent approve loses here and never runs the tool
+    tok = visitor.acting_ref.set(row["ref"])
     try:
         result = t.fn(t.params.model_validate_json(row["args"]))
     except Exception as e:
@@ -87,6 +89,8 @@ def approve(action_id: int, approver: str) -> dict:
         )
         _audit(conn, action_id, "failed", approver, {"error": str(e)})
         return {"status": "failed", "error": str(e)}
+    finally:
+        visitor.acting_ref.reset(tok)
     conn.execute(
         "UPDATE pending_actions SET status='approved', result=?, decided_by=?, decided_at=? WHERE id=?",
         (json.dumps(result), approver, now(), action_id),

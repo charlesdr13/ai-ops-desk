@@ -6,25 +6,29 @@ import math
 import re
 from collections import Counter
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from opsdesk import visitor
+from opsdesk.config import settings
 from opsdesk.db import connect, now
 from opsdesk.llm import complete_json
 from opsdesk.tools import tool
 
 NAV = {"title": "Docs bot", "page": "docs_bot.html"}
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS docs_kbs (name TEXT PRIMARY KEY, created_at TEXT);
+-- a visitor's KB is stored under the key "<visitor>:<name>" (owner set), so two visitors can use one name; samples keep the bare name
+CREATE TABLE IF NOT EXISTS docs_kbs (name TEXT PRIMARY KEY, created_at TEXT, owner TEXT);
 CREATE TABLE IF NOT EXISTS docs_chunks (
     id INTEGER PRIMARY KEY, kb TEXT NOT NULL, source TEXT NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS docs_messages (
     id INTEGER PRIMARY KEY, kb TEXT, session_id TEXT, role TEXT,  -- user | bot
-    text TEXT, citations TEXT, created_at TEXT);
+    text TEXT, citations TEXT, created_at TEXT, owner TEXT);
 CREATE TABLE IF NOT EXISTS handoffs (
     id INTEGER PRIMARY KEY, kb TEXT, session_id TEXT, question TEXT,
-    status TEXT NOT NULL DEFAULT 'open', created_at TEXT);
+    status TEXT NOT NULL DEFAULT 'open', created_at TEXT, owner TEXT);
 """
+OWNED = ("docs_kbs", "docs_messages", "handoffs")
 
 CHUNK_SIZE, OVERLAP = 800, 100
 TOP_K, MIN_SCORE, HISTORY = 3, 0.2, 6
@@ -86,7 +90,7 @@ def _bm25(conn, kb: str) -> BM25:
     return _index[kb][1]
 
 
-def add_doc(conn, kb: str, source: str, text: str) -> int:
+def add_doc(conn, kb: str, source: str, text: str, owner: str | None = None) -> int:
     """Chunk and store a document (FAQ CSV when the name ends in .csv). Returns the chunk count."""
     if source.lower().endswith(".csv"):
         rows = list(csv.DictReader(io.StringIO(text)))
@@ -95,7 +99,7 @@ def add_doc(conn, kb: str, source: str, text: str) -> int:
         pieces = [c for r in rows for c in chunk_text(f"Q: {r['question']}\nA: {r['answer']}")]
     else:
         pieces = chunk_text(text)
-    conn.execute("INSERT OR IGNORE INTO docs_kbs (name, created_at) VALUES (?,?)", (kb, now()))
+    conn.execute("INSERT OR IGNORE INTO docs_kbs (name, created_at, owner) VALUES (?,?,?)", (kb, now(), owner))
     for p in pieces:
         conn.execute("INSERT INTO docs_chunks (kb, source, text) VALUES (?,?,?)", (kb, source, p))
     _index.pop(kb, None)
@@ -121,15 +125,15 @@ def _coverage(question: str, text: str) -> float:
     return len(q & set(tokens(text))) / len(q) if q else 0.0
 
 
-def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
+def ask(kb: str, question: str, session_id: str, record: bool = True, owner: str | None = None) -> dict:
     conn = connect()
     hits = _bm25(conn, kb).search(question)
     hits = [h for h in hits if h[1] >= MIN_SCORE]
     rows = [conn.execute("SELECT id, source, text FROM docs_chunks WHERE id=?", (i,)).fetchone() for i, _ in hits]
     chunks = [dict(r) for r in rows if r]  # a chunk deleted since indexing is skipped
     hist = conn.execute(
-        "SELECT role, text FROM docs_messages WHERE kb=? AND session_id=? ORDER BY id DESC LIMIT ?",
-        (kb, session_id, HISTORY),
+        "SELECT role, text FROM docs_messages WHERE kb=? AND session_id=? AND owner IS ? ORDER BY id DESC LIMIT ?",
+        (kb, session_id, owner, HISTORY),
     ).fetchall()[::-1]
     out = Answer(answer=DONT_KNOW, citations=[], confident=False)
     if chunks:
@@ -157,13 +161,13 @@ def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
     if record:
         if not known:
             result["handoff_id"] = conn.execute(
-                "INSERT INTO handoffs (kb, session_id, question, created_at) VALUES (?,?,?,?)",
-                (kb, session_id, question, now()),
+                "INSERT INTO handoffs (kb, session_id, question, created_at, owner) VALUES (?,?,?,?,?)",
+                (kb, session_id, question, now(), owner),
             ).lastrowid
         for role, text, cites in (("user", question, []), ("bot", result["answer"], [c["id"] for c in result["citations"]])):
             conn.execute(
-                "INSERT INTO docs_messages (kb, session_id, role, text, citations, created_at) VALUES (?,?,?,?,?,?)",
-                (kb, session_id, role, text, json.dumps(cites), now()),
+                "INSERT INTO docs_messages (kb, session_id, role, text, citations, created_at, owner) VALUES (?,?,?,?,?,?,?)",
+                (kb, session_id, role, text, json.dumps(cites), now(), owner),
             )
     return result
 
@@ -200,51 +204,76 @@ def _need_kb(conn, kb: str):
         raise HTTPException(404, f"no knowledge base {kb!r}")
 
 
+def _key(conn, request: Request, kb: str, writable: bool = False) -> str:
+    """The stored key of the KB `kb` for this visitor: the sample of that name, else their own; 404 if neither."""
+    if not settings.PUBLIC_DEMO:
+        return kb
+    if conn.execute("SELECT 1 FROM docs_kbs WHERE name=? AND owner IS NULL", (kb,)).fetchone():
+        if writable:
+            raise HTTPException(403, "public demo: sample knowledge bases are read only; create your own")
+        return kb
+    key = f"{visitor.of(request)}:{kb}"
+    _need_kb(conn, key)
+    return key
+
+
 @router.get("/kbs")
-def list_kbs():
+def list_kbs(request: Request):
+    cond, args = visitor.where(request, "k.owner")
     return [dict(r) for r in connect().execute(
-        "SELECT k.name, COUNT(c.id) AS chunks FROM docs_kbs k LEFT JOIN docs_chunks c ON c.kb=k.name GROUP BY k.name ORDER BY k.name")]
+        "SELECT CASE WHEN k.owner IS NULL THEN k.name ELSE substr(k.name, length(k.owner) + 2) END AS name, COUNT(c.id) AS chunks"
+        f" FROM docs_kbs k LEFT JOIN docs_chunks c ON c.kb=k.name WHERE {cond} GROUP BY k.name ORDER BY 1", args)]
 
 
 @router.post("/kbs")
-def create_kb(body: KBIn):
+def create_kb(body: KBIn, request: Request):
     name = body.name.strip()
     if not re.fullmatch(r"[\w-]{1,60}", name):
         raise HTTPException(422, "name: letters, digits, - and _ only")
-    connect().execute("INSERT OR IGNORE INTO docs_kbs (name, created_at) VALUES (?,?)", (name, now()))
+    conn, v = connect(), visitor.of(request)
+    if v and conn.execute("SELECT 1 FROM docs_kbs WHERE name=? AND owner IS NULL", (name,)).fetchone():
+        raise HTTPException(409, f"{name!r} is a sample knowledge base; pick another name")
+    conn.execute("INSERT OR IGNORE INTO docs_kbs (name, created_at, owner) VALUES (?,?,?)", (f"{v}:{name}" if v else name, now(), v))
     return {"name": name}
 
 
 @router.delete("/{kb}")
-def delete_kb(kb: str):
+def delete_kb(kb: str, request: Request):
     conn = connect()
-    _need_kb(conn, kb)
+    key = _key(conn, request, kb, writable=True)
+    _need_kb(conn, key)
     for t in ("docs_chunks", "docs_messages"):
-        conn.execute(f"DELETE FROM {t} WHERE kb=?", (kb,))
-    conn.execute("DELETE FROM docs_kbs WHERE name=?", (kb,))
-    _index.pop(kb, None)
+        conn.execute(f"DELETE FROM {t} WHERE kb=?", (key,))
+    conn.execute("DELETE FROM docs_kbs WHERE name=?", (key,))
+    _index.pop(key, None)
     return {"deleted": kb}
 
 
 @router.post("/{kb}/docs")
-def upload(kb: str, body: DocIn):
+def upload(kb: str, body: DocIn, request: Request):
     conn = connect()
-    _need_kb(conn, kb)
+    key = _key(conn, request, kb, writable=True)
+    _need_kb(conn, key)
     try:
-        return {"chunks": add_doc(conn, kb, body.name, body.text)}
+        return {"chunks": add_doc(conn, key, body.name, body.text, visitor.of(request))}
     except ValueError as e:
         raise HTTPException(422, str(e))
 
 
 @router.get("/handoffs")
-def handoffs():
-    return [dict(r) for r in connect().execute("SELECT * FROM handoffs ORDER BY id DESC")]
+def handoffs(request: Request):
+    cond, args = visitor.where(request)
+    v = visitor.of(request)
+    return [{**dict(r), "kb": r["kb"].removeprefix(f"{v}:") if v else r["kb"]}
+            for r in connect().execute(f"SELECT * FROM handoffs WHERE {cond} ORDER BY id DESC", args)]
 
 
 @router.get("/{kb}/history")
-def history(kb: str, session_id: str = "web"):
-    return [dict(r) for r in connect().execute(
-        "SELECT role, text, citations FROM docs_messages WHERE kb=? AND session_id=? ORDER BY id", (kb, session_id))]
+def history(kb: str, request: Request, session_id: str = "web"):
+    conn = connect()
+    return [dict(r) for r in conn.execute(
+        "SELECT role, text, citations FROM docs_messages WHERE kb=? AND session_id=? AND owner IS ? ORDER BY id",
+        (_key(conn, request, kb), session_id, visitor.of(request)))]
 
 
 @router.options("/{kb}/ask")
@@ -253,10 +282,12 @@ def ask_preflight(kb: str):
 
 
 @router.post("/{kb}/ask")
-def ask_endpoint(kb: str, body: AskIn, response: Response):
+def ask_endpoint(kb: str, body: AskIn, request: Request, response: Response):
     response.headers["Access-Control-Allow-Origin"] = "*"  # the widget runs on the customer's own site
-    _need_kb(connect(), kb)
-    return ask(kb, body.question, body.session_id)
+    conn = connect()
+    key = _key(conn, request, kb)
+    _need_kb(conn, key)
+    return ask(key, body.question, body.session_id, owner=visitor.of(request))
 
 
 WIDGET = """(function () {
