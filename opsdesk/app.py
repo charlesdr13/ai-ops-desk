@@ -1,3 +1,4 @@
+import hmac
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -33,6 +34,9 @@ def create_app() -> FastAPI:
         if settings.PUBLIC_DEMO and request.method in ("POST", "PUT", "PATCH"):
             # behind the Cloudflare tunnel the socket address is the tunnel, so trust Cloudflare's header
             ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+            # a front proxy shows up as one address for everyone, so it names the visitor; only trusted with the shared secret
+            if settings.PROXY_SECRET and hmac.compare_digest(request.headers.get("x-proxy-secret", ""), settings.PROXY_SECRET):
+                ip = request.headers.get("x-visitor-ip") or ip
             # shortcut: a caller that reaches the app without Cloudflare can fake this header; the daily dollar cap is the hard bound
             t = time.monotonic()
             if len(hits) > DEMO_IPS_KEPT:  # faked addresses must not grow memory forever; drop only idle visitors

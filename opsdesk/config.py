@@ -18,6 +18,7 @@ _DEFAULTS = {
     "TELEGRAM_BOT_TOKEN": "",
     "TELEGRAM_CHAT_ID": "",
     "PUBLIC_DEMO": False,
+    "PROXY_SECRET": "",  # set when a front proxy (e.g. a Cloudflare Worker) passes the visitor's IP in X-Visitor-IP
     "REPORT_EMAIL_TO": "ops@example.com",
 }
 
