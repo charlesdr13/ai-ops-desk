@@ -121,3 +121,7 @@ Grill waived: portfolio demo, no money moves, no real sends by default, no produ
 Review: round 1, 9 proven and fixed; round 2 (fixes only), 3 proven and fixed, 1 unproven deferred. Deferred items are in the run log.
 
 Outcome: all 27 requirements met; 87 tests pass; local demo works end to end with no API key.
+
+## Run outcome — 2026-12-01
+
+All 27 requirements met; 87 tests pass; demo works with no API key; 7 deferred nits tracked in backlog
