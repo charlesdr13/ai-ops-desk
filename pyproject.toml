@@ -17,6 +17,7 @@ dev = ["pytest"]
 
 [project.scripts]
 opsdesk = "opsdesk.cli:main"
+opsdesk-mcp = "opsdesk.modules.gate.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]
