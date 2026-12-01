@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Follow-ups</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .scroll { overflow-x: auto; }
+    .stack > * + * { margin-top: 1rem; }
+    form.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+  </style>
+</head>
+<body>
+<div class="page stack">
+  <section class="card"><h2>Sequences</h2><div id="seqs" class="scroll"></div></section>
+  <section class="card"><h2>Enrolled contacts</h2><div id="enr" class="scroll"></div></section>
+  <section class="card">
+    <h2>Quotes</h2>
+    <p class="muted">A quote viewed and not accepted after 7 days is enrolled on the next tick.</p>
+    <form id="qf" class="row">
+      <input name="ref" placeholder="Ref" required size="8">
+      <input name="name" placeholder="Name" required>
+      <input name="email" type="email" placeholder="Email">
+      <input name="phone" placeholder="Phone" size="12">
+      <select name="status"><option>sent</option><option>viewed</option><option>accepted</option><option>declined</option></select>
+      <button>Save quote</button>
+    </form>
+    <p id="err" class="muted"></p>
+    <div id="qs" class="scroll"></div>
+  </section>
+</div>
+<script>
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const table = (head, rows) => rows.length
+  ? `<table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("") + "</table>"
+  : '<p class="muted">Nothing yet.</p>';
+const api = p => fetch("/api/followups/" + p).then(r => r.json());
+
+async function load() {
+  const [seqs, enr, qs] = await Promise.all([api("sequences"), api("enrollments"), api("quotes")]);
+  document.getElementById("seqs").innerHTML = table(["Sequence", "Trigger", "Steps"], seqs.map(s =>
+    [esc(s.name), esc(s.trigger), s.steps.map(x => `day ${x.day_offset} ${esc(x.channel)}`).join(", ")]));
+  document.getElementById("enr").innerHTML = table(["Contact", "Sequence", "Status", "Next step", "Due"], enr.map(e =>
+    [esc(e.name), esc(e.sequence), esc(e.status + (e.stop_reason ? " (" + e.stop_reason + ")" : "")),
+     esc(e.next_channel || "-"), esc(e.next_due || "-")]));
+  document.getElementById("qs").innerHTML = table(["Ref", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
+    [esc(q.ref), esc(q.name), esc(q.status), esc(q.viewed_at || "-"), esc(q.amount)]));
+}
+
+document.getElementById("qf").onsubmit = async ev => {
+  ev.preventDefault();
+  const r = await fetch("/api/followups/quotes", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(Object.fromEntries(new FormData(ev.target)))});
+  document.getElementById("err").textContent = r.ok ? "" : "Could not save the quote.";
+  if (r.ok) { ev.target.reset(); load(); }
+};
+load();
+</script>
+</body>
+</html>
