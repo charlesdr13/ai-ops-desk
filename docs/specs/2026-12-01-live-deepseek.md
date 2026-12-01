@@ -33,3 +33,7 @@ Grill waived: the money risk is bounded by R3 and R4 and reviewed once; no auth 
 - [x] **R9** `uv run pytest -q` green with tests for R1-R4; no key value in the repo, logs, API responses or browser. — `104 passed`; `test_http_error_never_carries_the_key`; staged diffs scanned for key prefixes: 0 hits.
 
 Review: round 1, 7 required: 5 proven by repro and fixed (4 in code, header spoofing a known limit), 2 dropped (already met). Round 2 on the money fixes: 1 required (limiter memory test) added with a prune of idle visitors only; nits fixed: reasoning text counted in the estimate, only ticket refs detached, CSS merged; 2 nits dropped (no `.hire` in the Desk hero, textarea already has maxlength).
+
+## Run outcome — 2026-12-01
+
+shipped: live on real DeepSeek at ai-ops-desk.charlesdr13.workers.dev; browser path 14.8s PASS; 105 tests; 3 deferred known limits tracked
