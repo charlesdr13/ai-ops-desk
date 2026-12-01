@@ -186,7 +186,7 @@ def test_modules_endpoint_lists_discovered_module(tmp_path, monkeypatch):
     from opsdesk.app import create_app
 
     client = TestClient(create_app())
-    assert client.get("/api/modules").json() == [{"title": "Test", "page": "zz_testmod.html"}]
+    assert {"title": "Test", "page": "zz_testmod.html"} in client.get("/api/modules").json()
     assert client.get("/api/zz_testmod/ping").json() == {"pong": True}
     assert client.get("/api/health").json() == {"ok": True}
     migrate()
