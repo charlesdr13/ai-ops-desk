@@ -92,7 +92,7 @@ def test_accepted_quote_stops_the_sequence(api):
 
 
 def test_suppression_stops_the_sequence(api):
-    connect().execute("CREATE TABLE suppression (email TEXT PRIMARY KEY)")
+    connect().execute("CREATE TABLE IF NOT EXISTS suppression (email TEXT PRIMARY KEY)")
     quote(api, "q", "viewed", 8)
     fu.tick()
     connect().execute("INSERT INTO suppression VALUES ('Q@example.test')")
