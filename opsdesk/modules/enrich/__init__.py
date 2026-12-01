@@ -8,11 +8,11 @@ import re
 import dns.exception
 import dns.resolver
 import httpx
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from opsdesk import jobs
+from opsdesk import jobs, visitor
 from opsdesk.config import settings
 from opsdesk.db import connect, now
 from opsdesk.llm import complete_json
@@ -21,7 +21,7 @@ from opsdesk.tools import tool
 NAV = {"title": "Enrichment", "page": "enrich.html"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS enrich_batches (
-    id INTEGER PRIMARY KEY, name TEXT, icp TEXT, created_at TEXT);
+    id INTEGER PRIMARY KEY, name TEXT, icp TEXT, created_at TEXT, owner TEXT);
 CREATE TABLE IF NOT EXISTS enrich_rows (
     id INTEGER PRIMARY KEY, batch_id INTEGER NOT NULL REFERENCES enrich_batches(id),
     domain TEXT NOT NULL, company TEXT,
@@ -29,10 +29,11 @@ CREATE TABLE IF NOT EXISTS enrich_rows (
     attempts INTEGER NOT NULL DEFAULT 0, error TEXT,
     fetch_status INTEGER, mail_provider TEXT,  -- google | microsoft | other | none
     company_name TEXT, industry TEXT, summary TEXT, services TEXT,  -- services: JSON list
-    fit_score INTEGER, fit_reason TEXT, updated_at TEXT);
+    fit_score INTEGER, fit_reason TEXT, updated_at TEXT, owner TEXT);
 CREATE INDEX IF NOT EXISTS enrich_rows_batch ON enrich_rows (batch_id);
 CREATE INDEX IF NOT EXISTS enrich_rows_domain ON enrich_rows (domain);
 """
+OWNED = ("enrich_batches", "enrich_rows")
 
 MAX_ROWS = 500
 MAX_TEXT = 6000
@@ -168,7 +169,7 @@ router = APIRouter()
 
 
 @router.post("/batches")
-async def create_batch(file: UploadFile = File(...), icp: str = Form(""), name: str = Form("")):
+async def create_batch(request: Request, file: UploadFile = File(...), icp: str = Form(""), name: str = Form("")):
     reader = csv.DictReader(io.StringIO((await file.read()).decode("utf-8-sig", errors="replace")))
     if "domain" not in (reader.fieldnames or []):
         raise HTTPException(400, "CSV needs a 'domain' column")
@@ -177,27 +178,35 @@ async def create_batch(file: UploadFile = File(...), icp: str = Form(""), name: 
     if not items or len(items) > MAX_ROWS:
         raise HTTPException(400, f"CSV needs 1 to {MAX_ROWS} rows with a domain")
     conn = connect()
-    bid = conn.execute("INSERT INTO enrich_batches (name, icp, created_at) VALUES (?,?,?)",
-                       (name or file.filename, icp, now())).lastrowid
-    conn.executemany("INSERT INTO enrich_rows (batch_id, domain, company) VALUES (?,?,?)",
-                     [(bid, d, c) for d, c in items])
+    v = visitor.of(request)
+    bid = conn.execute("INSERT INTO enrich_batches (name, icp, created_at, owner) VALUES (?,?,?,?)",
+                       (name or file.filename, icp, now(), v)).lastrowid
+    conn.executemany("INSERT INTO enrich_rows (batch_id, domain, company, owner) VALUES (?,?,?,?)",
+                     [(bid, d, c, v) for d, c in items])
     return {"id": bid, "rows": _enqueue(conn, bid)}
 
 
 @router.post("/batches/{batch_id}/run")
-def rerun(batch_id: int):
+def rerun(batch_id: int, request: Request):
     conn = connect()
-    if not conn.execute("SELECT 1 FROM enrich_batches WHERE id=?", (batch_id,)).fetchone():
-        raise HTTPException(404, "no such batch")
+    _batch(conn, request, batch_id)
     return {"id": batch_id, "queued": _enqueue(conn, batch_id)}  # done rows are skipped
 
 
+def _batch(conn, request: Request, batch_id: int):
+    b = conn.execute("SELECT * FROM enrich_batches WHERE id=?", (batch_id,)).fetchone()
+    if b is None or not visitor.sees(request, b["owner"]):
+        raise HTTPException(404, "no such batch")
+    return b
+
+
 @router.get("/batches")
-def list_batches():
+def list_batches(request: Request):
+    cond, args = visitor.where(request, "b.owner")
     return [dict(r) for r in connect().execute(
         "SELECT b.id, b.name, b.icp, b.created_at, COUNT(r.id) total,"
         " COALESCE(SUM(r.status='done'),0) done, COALESCE(SUM(r.status='failed'),0) failed"
-        " FROM enrich_batches b LEFT JOIN enrich_rows r ON r.batch_id=b.id GROUP BY b.id ORDER BY b.id DESC")]
+        f" FROM enrich_batches b LEFT JOIN enrich_rows r ON r.batch_id=b.id WHERE {cond} GROUP BY b.id ORDER BY b.id DESC", args)]
 
 
 def _rows(batch_id: int) -> list[dict]:
@@ -207,7 +216,8 @@ def _rows(batch_id: int) -> list[dict]:
 
 
 @router.get("/batches/{batch_id}.csv")  # before the plain route so ".csv" is not read as the id
-def export(batch_id: int):
+def export(batch_id: int, request: Request):
+    _batch(connect(), request, batch_id)
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(COLUMNS)
@@ -220,10 +230,8 @@ def export(batch_id: int):
 
 
 @router.get("/batches/{batch_id}")
-def get_batch(batch_id: int):
-    b = connect().execute("SELECT * FROM enrich_batches WHERE id=?", (batch_id,)).fetchone()
-    if b is None:
-        raise HTTPException(404, "no such batch")
+def get_batch(batch_id: int, request: Request):
+    b = _batch(connect(), request, batch_id)
     return {**dict(b), "rows": _rows(batch_id)}
 
 
@@ -233,8 +241,9 @@ class Lookup(BaseModel):
 
 @tool("enrich.lookup", "Stored enrichment result for a domain (company, industry, mail provider, fit score).", Lookup)
 def lookup(a: Lookup) -> dict:
+    cond, args = visitor.where(None)  # an agent has no visitor: samples only in public demo
     r = connect().execute(
-        "SELECT * FROM enrich_rows WHERE domain=? AND status='done' ORDER BY id DESC LIMIT 1", (_domain(a.domain),)
+        f"SELECT * FROM enrich_rows WHERE domain=? AND status='done' AND {cond} ORDER BY id DESC LIMIT 1", (_domain(a.domain), *args)
     ).fetchone()
     if r is None:
         return {"found": False}
