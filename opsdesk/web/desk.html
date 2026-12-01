@@ -6,70 +6,89 @@
   <title>Desk</title>
   <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
   try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
-  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <style>
+    .step h3:has(> .sum) { display: flex; gap: var(--s3); }
+    .step h3 .sum { margin-left: auto; font-weight: var(--w-body); }
+    .step h3:not(:has(> .sum)) { width: fit-content; }
+    .step pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .step details { margin-top: var(--s1); }
+    .step summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); width: fit-content; }
+    .step ul { margin: var(--s1) 0 0; padding-left: var(--s4); font-size: var(--fs-sm); }
+    .gatebar .error { flex-basis: 100%; margin: 0; }
+    .ask .error { margin: var(--s2) 0 0; }
+  </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
   <div class="desk-grid">
     <div>
       <header class="hero">
         <h1>I build AI agents that do real work. Try one on your business.</h1>
         <p>Describe a problem in your business. A router picks the right agent, the agent drafts something you could use today, and nothing is saved until you approve it.</p>
-        <p class="hire-line"><a data-hire target="_blank" rel="noopener">Want one for your business? Hire me to build it</a></p>
+        <p class="hire-line"><a data-hire target="_blank" rel="noopener">Want one built for you? Hire me</a></p>
       </header>
 
       <form class="card ask" id="form">
         <label for="text">Your problem, in one or two sentences</label>
-        <textarea id="text" maxlength="2000" placeholder="e.g. We run 3 dental clinics and 20% of patients no-show." required></textarea>
+        <textarea id="text" maxlength="2000" name="text" placeholder="e.g. We run 3 dental clinics and 20% of patients no-show…" required></textarea>
         <div class="bar">
           <span class="muted">Or try:</span>
           <span id="examples" class="bar"></span>
           <span class="grow"></span>
-          <span class="hint"><kbd id="mod">Ctrl</kbd> + <kbd>Enter</kbd></span>
+          <span class="hint"><kbd id="mod">Ctrl</kbd>&nbsp;+&nbsp;<kbd>Enter</kbd></span>
           <button id="go">Run it</button>
         </div>
+        <p id="err" class="error" role="alert"></p>
       </form>
     </div>
 
     <div class="stage">
       <div class="stage-head">
-        <h2>Live run</h2>
-        <span class="live"><span class="live-dot"></span><span id="engine">Live AI</span></span>
+        <h2 id="stage-title">Live run</h2>
+        <span class="live"><span class="live-dot off"></span><span id="engine">Checking AI…</span></span>
       </div>
-      <section class="card run" id="run" hidden aria-live="polite"></section>
+      <p id="say" class="sr-only" role="status"></p>
+      <section class="card run" id="run" hidden></section>
       <div class="card stage-empty">
         <h3>What happens when you run it</h3>
         <ol class="steps">
-          <li class="step"><span class="ico"></span><h3>A router reads your request</h3><p class="muted">It picks the agent and the priority in one AI call.</p></li>
-          <li class="step"><span class="ico"></span><h3>The agent thinks and drafts</h3><p class="muted">A deliverable you could use today: a plan, an email, a reply.</p></li>
-          <li class="step"><span class="ico"></span><h3>It waits for your approval</h3><p class="muted">AI never saves data on its own. You approve or reject it here.</p></li>
-          <li class="step"><span class="ico"></span><h3>You get the answer</h3><p class="muted">Every AI call shows its model, tokens, cost and time.</p></li>
+          <li class="step"><span class="ico" aria-hidden="true"></span><h3>A router reads your request</h3><p class="muted">It picks the agent and the priority in one AI call.</p></li>
+          <li class="step"><span class="ico" aria-hidden="true"></span><h3>The agent thinks and drafts</h3><p class="muted">A deliverable you could use today: a plan, an email, a reply.</p></li>
+          <li class="step"><span class="ico" aria-hidden="true"></span><h3>It waits for your approval</h3><p class="muted">AI never saves data on its own. You approve or reject it here.</p></li>
+          <li class="step"><span class="ico" aria-hidden="true"></span><h3>You get the answer</h3><p class="muted">Every AI call shows its model, tokens, cost and time.</p></li>
         </ol>
       </div>
     </div>
   </div>
 
   <details class="queue" id="queue">
-    <summary>Desk queue: every ticket, by status</summary>
+    <summary>Desk queue: sample tickets and yours</summary>
     <div class="board" id="board"></div>
   </details>
-</div>
+</main>
 <script src="/fmt.js"></script>
 <script>
 const EXAMPLES = [
   ["Dental no-shows", "We run 3 dental clinics and about 20% of patients no-show. Fix it."],
   ["Slow lead replies", "We're a 12-person B2B agency. Website leads wait 2 days before anyone replies."],
-  ["Order-status emails", "My Shopify store gets 40 'where is my order' emails a day and my 2-person team is drowning."],
+  ["Order-status emails", "My Shopify store gets 40 “where is my order” emails a day and my 2-person team is drowning."],
   ["Launch email", "Write a launch email for our new oat-milk latte."],
 ];
 const COLS = [["queued", "Queued"], ["working", "Working"], ["waiting_approval", "Waiting approval"], ["done", "Done"], ["failed", "Failed"]];
 const AGENT = { ops: "Operations", copy: "Copy", research: "Research", support: "Support" };
+const TOOL = { "desk.search_tickets": a => `Searched past tickets for “${a.query}”`, "desk.create_note": () => "Drafted the deliverable" };
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" });
 const parse = s => { try { return JSON.parse(s); } catch { return s; } };
+const smooth = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 if (/Mac|iPhone|iPad/.test(navigator.platform)) $("mod").textContent = "⌘";
-let open = Number(sessionStorage.getItem("desk.open")) || null, startedAt = {}, deciding = false, scrolledTo = null;
+// only seeded samples and this browser's own tickets are ever shown: on a public demo another visitor's text must never appear
+const mine = new Set((() => { try { return JSON.parse(localStorage.getItem("desk.mine") || "[]"); } catch { return []; } })());
+let open = Number(sessionStorage.getItem("desk.open")) || null, startedAt = {}, deciding = false, scrolledTo = null, resolved = {}, gateErr = {};
+let enterRun = false, scrollRun = false, settled = !open, lastPoll = 0, openRaw = new Set();
 
 EXAMPLES.forEach(([label, text]) => {
   const b = el("button", label, "secondary chip");
@@ -82,119 +101,204 @@ function meta(c) {
   if (!c) return null;
   const m = el("div", "", "meta");
   const short = (c.model || "").split("/").pop();
-  [short, `${(c.tokens_in || 0) + (c.tokens_out || 0)} tok`, c.cost_usd != null ? `$${c.cost_usd.toFixed(5)}` : null,
-   c.latency_ms != null ? `${(c.latency_ms / 1000).toFixed(2)}s` : null].filter(Boolean).forEach(x => m.append(el("span", x)));
+  [short, `${(c.tokens_in || 0) + (c.tokens_out || 0)} tok`, c.cost_usd != null ? fmt.cost(c.cost_usd) : null,
+   c.latency_ms != null ? fmt.secs(c.latency_ms, 2) : null].filter(Boolean).forEach(x => m.append(el("span", x)));
   return m;
 }
 
-function step(state, icon, title, ...body) {
-  const li = el("li", "", "step " + state);
-  li.append(el("span", icon, "ico"), el("h3", title), ...body.filter(Boolean));
+// every step has a stable key (ticket, event kind, event index): fmt.morph creates it once and then only edits what changed
+function step(key, state, title, ...body) {
+  const li = el("li", "", "step " + state), h = el("h3", title);
+  li.dataset.k = key;
+  h.tabIndex = -1;  // focus lands here after Approve or Reject
+  li.append(el("span", "", "ico"), h, ...body.filter(Boolean));
   return li;
 }
 
-async function decide(aid, verb) {
-  deciding = true;
-  try {
-    const r = await fetch(`/api/gate/${aid}/${verb}`, { method: "POST" });
-    if (!r.ok) alert((await r.json()).detail || "That did not work");
-  } finally { deciding = false; showRun(); }
+// a collapsed detail; whether it is open lives in openRaw because the poll rebuilds it
+function more(k, label, ...nodes) {
+  const d = el("details");
+  d.open = openRaw.has(k);
+  d.ontoggle = () => d.open ? openRaw.add(k) : openRaw.delete(k);
+  d.append(el("summary", label), ...nodes);
+  return d;
 }
 
-async function showRun() {
-  const id = open;  // only the visitor's own run: on a public demo another visitor's text must never lead the page
+async function decide(aid, verb, bar, k) {
+  deciding = true;
+  settled = false;
+  delete gateErr[aid];
+  bar.classList.add("resolving");  // the buttons fade at the click; the step turns green once the server agrees
+  try {
+    const r = await fetch(`/api/gate/${aid}/${verb}`, { method: "POST" });
+    if (r.ok) resolved[aid] = verb; else gateErr[aid] = ((await r.json().catch(() => ({}))).detail || "That did not work") + ". Nothing was saved. Try again.";
+  } catch { gateErr[aid] = "Could not reach the server. Nothing was saved. Try again."; }
+  finally {
+    deciding = false;
+    try { await showRun(); } catch { gateErr[aid] ??= "Could not reach the server. Try again."; bar.classList.remove("resolving"); $("err").textContent = gateErr[aid]; }
+  }
+  // the clicked button is gone: move focus to the step it belonged to (or back to the buttons after an error)
+  $("run").querySelector(`[data-k="${k}"] ${gateErr[aid] ? "button" : "h3"}`)?.focus();
+}
+
+async function showRun(id = open, example = false) {
   if (!id) return;
   const r = await fetch("/api/desk/tickets/" + id);
-  if (!r.ok) { open = null; $("run").hidden = true; return; }
+  if (!r.ok) { if (!example) { open = null; settled = true; $("run").hidden = true; } return; }
   const t = await r.json();
+  if (!example && t.source !== "seed" && !mine.has(t.id)) { open = null; settled = true; $("run").hidden = true; return; }
+  if (example && !t.events.length) return;  // a seed has no steps to show: keep the explainer
+  const title = example ? "Example run" : "Live run";
+  if ($("stage-title").textContent !== title) $("stage-title").textContent = title;
   const calls = (t.calls || []).filter(c => c.ok), routes = calls.filter(c => c.purpose === "desk.route"), steps = calls.filter(c => c.purpose === "desk.step");
-  let si = 0;
-  const list = el("ol", "", "steps");
-  t.events.forEach((e, i) => {
-    const d = parse(e.detail);
-    if (e.kind === "route") list.append(step("ok", "1", `Routed to the ${AGENT[d.agent] || d.agent} agent · ${d.priority} priority`, el("p", d.reason, "muted"), meta(routes[0])));
-    else if (e.kind === "thought") {
-      // one AI call writes a thought and maybe a final; for the wrap-up call show only the final
-      if (t.events[i + 1]?.kind !== "final") list.append(step("", "AI", "Agent is thinking", el("p", d, "muted"), meta(steps[si++])));
-    }
-    else if (e.kind === "tool_call") {
-      const isNote = d.name === "desk.create_note";
-      list.append(step("", "⚙", isNote ? "Drafted the deliverable" : `Used tool ${d.name}`,
-        isNote ? el("div", d.args.text, "doc") : el("p", JSON.stringify(d.args), "muted")));
-    } else if (e.kind === "approval_wait") {
-      const waiting = t.status === "waiting_approval" && !t.events.slice(i + 1).some(x => x.kind === "tool_result");
-      const bar = el("div", "", "gatebar");
-      if (waiting) {
-        const ok = el("button", "Approve and save"), no = el("button", "Reject", "secondary");
-        ok.onclick = () => decide(d.action_id, "approve"); no.onclick = () => decide(d.action_id, "reject");
-        ok.disabled = no.disabled = deciding;
-        bar.append(ok, no, el("span", "This is the approval gate: AI never writes data on its own.", "muted"));
-      }
-      const li = step(waiting ? "wait" : "ok", "✋", waiting ? "Waiting for your approval" : "Approved by a human", waiting ? bar : null);
-      list.append(li);
-      if (waiting && scrolledTo !== d.action_id) { scrolledTo = d.action_id; requestAnimationFrame(() => li.scrollIntoView({ behavior: "smooth", block: "center" })); }
-    } else if (e.kind === "tool_result") list.append(step("ok", "✓", d.note_id ? `Saved as note #${d.note_id}` : "Tool result",
-      d.note_id ? null : el("p", JSON.stringify(d), "muted")));
-    else if (e.kind === "final") list.append(step("ok", "★", "Done", el("div", d, "answer"), meta(steps[si++])));
-    else if (e.kind === "error") list.append(step("bad", "!", "Stopped", el("p", d, "error")));
-  });
-  if (t.status === "queued" || t.status === "working")
-    list.append(step("busy", "…", t.status === "queued" ? "Routing your request" : "Agent is working"));
-  // a step that is past is done: only the last one of an unfinished run keeps the idle look
-  const over = t.status === "done" || t.status === "failed", kids = [...list.children];
-  kids.forEach((li, i) => { if (li.classList.length === 1 && (over || i < kids.length - 1)) li.classList.add("ok"); });
-
-  const cost = calls.reduce((s, c) => s + (c.cost_usd || 0), 0);
+  const running = t.status === "queued" || t.status === "working", own = !example && (!!startedAt[t.id] || mine.has(t.id));
   const tm = startedAt[t.id];  // only the visitor's own runs get a stopwatch
   if (tm && tm.end == null && (t.status === "done" || t.status === "failed")) tm.end = (performance.now() - tm.t0) / 1000;
   const live = tm ? tm.end ?? (performance.now() - tm.t0) / 1000 : null;
-  const head = el("div", "", "run-head");
-  head.append(el("h2", `#${t.id} ${t.title || ""}`),
-    el("span", [live != null ? `${live.toFixed(1)}s` : null, `${calls.length} AI call${calls.length === 1 ? "" : "s"}`,
-      `$${cost.toFixed(4)}`].filter(Boolean).join(" · "), "sum"));
-  const req = el("p", "“" + t.text + "”", "muted");
-  $("run").replaceChildren(head, req, list);
-  $("run").hidden = false;
-}
+  let si = 0, gate = null;
+  const list = el("ol", "", "steps");
+  t.events.forEach((e, i) => {
+    const d = parse(e.detail), k = `${t.id}.${e.kind}${i}`;
+    if (e.kind === "route") list.append(step(k, "ok", `Routed to the ${AGENT[d.agent] || d.agent} agent · ${d.priority} priority`, el("p", d.reason, "muted"), meta(routes[0])));
+    else if (e.kind === "thought") {
+      // one AI call writes a thought and maybe a final; for the wrap-up call show only the final
+      if (t.events[i + 1]?.kind !== "final") list.append(step(k, "", running && i === t.events.length - 1 ? "Agent is thinking" : "Planned the next step", el("p", d, "muted"), meta(steps[si++])));
+    }
+    else if (e.kind === "tool_call") {
+      const isNote = d.name === "desk.create_note";
+      list.append(step(k, "", TOOL[d.name]?.(d.args) ?? "Used " + fmt.label(d.name.split(".").pop()),
+        isNote ? el("div", d.args.text, "doc") : more(k, "Raw request", el("pre", JSON.stringify(d.args, null, 2)))));
+    } else if (e.kind === "approval_wait") {
+      const waiting = t.status === "waiting_approval" && !t.events.slice(i + 1).some(x => x.kind === "tool_result") && !resolved[d.action_id];
+      const bar = el("div", "", "gatebar" + (deciding ? " resolving" : ""));
+      if (waiting) {
+        const ok = el("button", "Approve and save"), no = el("button", "Reject", "secondary");
+        ok.onclick = () => decide(d.action_id, "approve", bar, k); no.onclick = () => decide(d.action_id, "reject", bar, k);
+        ok.disabled = no.disabled = deciding;
+        bar.append(ok, no, el("span", "This is the approval gate: AI never writes data on its own.", "muted"));
+        if (gateErr[d.action_id]) { const p = el("p", gateErr[d.action_id], "error"); p.setAttribute("role", "alert"); bar.append(p); }
+      }
+      list.append(step(k, waiting ? "wait" : "ok", waiting ? "Waiting for your approval" : resolved[d.action_id] === "reject" ? "Rejected by a human" : "Approved by a human", waiting ? bar : null));
+      if (waiting) gate = { aid: d.action_id, k };
+    } else if (e.kind === "tool_result") {
+      const n = d.tickets?.length;
+      list.append(step(k, "ok", d.note_id ? `Saved as note #${d.note_id}` : d.tickets ? `Found ${n} past ticket${n === 1 ? "" : "s"}` : "Tool finished",
+        d.note_id ? null : d.tickets ? (n ? more(k, "Show tickets", ticketList(d.tickets)) : null) : more(k, "Raw result", el("pre", JSON.stringify(d, null, 2)))));
+    }
+    else if (e.kind === "final") list.append(step(k, "ok", "Done", el("div", d, "answer"), meta(steps[si++])));
+    else if (e.kind === "error") {
+      const retry = own ? el("button", "Try again", "secondary") : null;
+      if (retry) retry.onclick = () => { $("text").value = t.text; submit(); };
+      list.append(step(k, "bad", "Stopped", el("p", `The AI call failed (${d}). Nothing was saved.`, "error"), retry));
+    }
+  });
+  if (running) {
+    const busy = step("busy", "busy", t.status === "queued" ? "Routing your request…" : "Agent is working…");
+    if (live != null) busy.querySelector("h3").append(el("span", fmt.secs(live * 1000), "sum"));
+    list.append(busy);
+  }
+  // a step that is past is done: only the last one of an unfinished run keeps the idle look
+  const over = t.status === "done" || t.status === "failed", kids = [...list.children];
+  kids.forEach((li, i) => { if (li.classList.length === 1 && (over || i < kids.length - 1)) li.classList.add("ok"); });
+  kids.forEach(li => li.querySelector(".ico").textContent = ({ ok: "Done", wait: "Waiting", busy: "Running", bad: "Failed" })[li.classList[1]] || "Pending");
 
-async function refresh() {
-  const tickets = await (await fetch("/api/desk/tickets")).json();
-  $("board").replaceChildren(...COLS.map(([k, label]) => {
-    const col = el("div", "", "card col");
-    col.append(el("h3", label));
-    tickets.filter(t => t.status === k).forEach(t => {
+  const cost = calls.reduce((s, c) => s + (c.cost_usd || 0), 0), n = calls.length, aiCalls = `${n} AI call${n === 1 ? "" : "s"}`;
+  const head = el("div", "", "run-head"), typed = t.text.startsWith(t.title || "");  // an AI title is shown, with the request quoted below
+  head.append(el("h2", `#${t.id} ${typed ? t.text : t.title}`),
+    el("span", (example ? ["Example run", fmt.when(t.created_at), aiCalls, fmt.cost(cost)]
+      : [live != null ? fmt.secs(live * 1000) : null, aiCalls, fmt.cost(cost)]).filter(Boolean).join(" · "), "sum"));
+  const next = $("run").cloneNode(false);
+  next.hidden = false;
+  if (enterRun && $("run").hidden) next.classList.add("enter");
+  enterRun = false;
+  next.append(head, ...(typed ? [] : [el("p", "You asked: “" + t.text + "”", "muted")]), list);
+  fmt.morph($("run"), next);
+  const last = $("run").querySelector(".steps > li:last-child h3")?.firstChild?.textContent;  // the title, without the ticking seconds
+  if (last && $("say").textContent !== last) $("say").textContent = last;
+  settled = over && !example;
+  const busyBtn = !example && !!tm && running;  // the busy state of Run it lasts as long as the visitor's own run
+  if ($("go").getAttribute("aria-busy") !== String(busyBtn)) $("go").setAttribute("aria-busy", busyBtn);
+  if (scrollRun) {
+    scrollRun = false;
+    if (matchMedia("(max-width: 1080px)").matches) $("run").scrollIntoView({ block: "start", behavior: smooth() });
+  }
+  if (gate && scrolledTo !== gate.aid) {
+    scrolledTo = gate.aid;
+    const n = $("run").querySelector(`[data-k="${gate.k}"]`);
+    requestAnimationFrame(() => n.scrollIntoView({ behavior: smooth(), block: "center" }));
+  }
+}
+$("run").addEventListener("animationend", e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove("enter"); });
+
+const ticketList = list => { const ul = el("ul"); list.forEach(x => ul.append(el("li", `#${x.id} ${x.title}`))); return ul; };
+
+async function board() {
+  const all = await (await fetch("/api/desk/tickets")).json();
+  const mineOnly = all.filter(t => t.source === "seed" || mine.has(t.id));
+  const b = $("board").cloneNode(false);
+  b.append(...COLS.map(([k, label]) => {
+    const col = el("div", "", "card col"), tks = el("div");
+    col.append(el("h3", label), tks);
+    mineOnly.filter(t => t.status === k).forEach(t => {
       const b = el("button", `#${t.id} ${t.title || t.text}`, "secondary tk");
-      b.onclick = () => { openTicket(t.id); scrollTo({ top: 0, behavior: "smooth" }); };
-      col.append(b);
+      b.dataset.k = t.id;
+      b.onclick = () => { scrollRun = true; openTicket(t.id); if (!matchMedia("(max-width: 1080px)").matches) scrollTo({ top: 0, behavior: smooth() }); };  // stacked layout: the run sits below the form
+      tks.append(b);
     });
     return col;
   }));
-  showRun();
+  fmt.morph($("board"), b);
 }
 
-function openTicket(id) { open = id; sessionStorage.setItem("desk.open", id); showRun(); }
+async function refresh() {
+  if (settled && Date.now() - lastPoll < 4500) return;  // a finished run changes no more: look every 5s
+  lastPoll = Date.now();
+  if ($("queue").open) await board();
+  if (open) showRun();
+}
+$("queue").ontoggle = () => { if ($("queue").open) board(); };
+
+function openTicket(id) { open = id; settled = false; enterRun = true; sessionStorage.setItem("desk.open", id); showRun(); }
+
+// the example run: the newest finished ticket whose text is exactly one of the examples, so it never carries a visitor's own words
+async function loadExample() {
+  const texts = EXAMPLES.map(e => e[1]);
+  const t = (await (await fetch("/api/desk/tickets")).json()).find(t => t.status === "done" && texts.includes(t.text));
+  if (t && !open) showRun(t.id, true);
+}
 
 async function submit() {
   const text = $("text").value.trim();
   if (!text) return $("text").focus();
   $("go").disabled = true;
+  $("go").setAttribute("aria-busy", true);
+  $("err").textContent = "";
+  let sent = false;
   try {
     const r = await fetch("/api/desk/requests", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, source: "web" }) });
     const body = await r.json();
-    if (!r.ok) return alert(body.detail || "Could not send that");
+    if (!r.ok) return $("err").textContent = (body.detail || "Could not start the run") + ". Try again in a moment.";
+    sent = true;
+    mine.add(body.ticket_id);
+    try { localStorage.setItem("desk.mine", JSON.stringify([...mine].slice(-50))); } catch {}
     startedAt[body.ticket_id] = { t0: performance.now() };
     $("text").value = "";
+    scrollRun = true;
     openTicket(body.ticket_id);
-  } finally { $("go").disabled = false; }
+  } catch { $("err").textContent = "Could not reach the server. Try again in a moment."; }
+  finally { $("go").disabled = false; if (!sent) $("go").setAttribute("aria-busy", false); }
 }
 
 $("form").onsubmit = e => { e.preventDefault(); submit(); };
 $("text").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(); };
 fetch("/api/llm/stats").then(r => r.json()).then(s => {
-  $("engine").textContent = s.provider === "mock" ? "Offline mode: canned answers, no AI key set" : `Live AI · ${s.model.split("/").pop()}`;
-  if (s.provider === "mock") document.querySelector(".live-dot").style.background = "var(--faint)";
-});
+  const mock = s.provider === "mock", e = $("engine");
+  document.querySelector(".live-dot").classList.toggle("off", mock);
+  if (mock) e.textContent = "Offline mode: canned answers, no AI key set";
+  else { e.textContent = "Live AI · "; const m = el("span", s.model.split("/").pop()); m.translate = false; e.append(m); }
+}).catch(() => { $("engine").textContent = "AI status unknown"; });
+if (!open) loadExample();
 refresh();
 setInterval(refresh, 1000);
 </script>

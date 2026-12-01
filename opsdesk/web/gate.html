@@ -6,26 +6,41 @@
   <title>Approvals</title>
   <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
   try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
-  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
     .card { margin-bottom: var(--s3); padding: var(--s4); }
     .card b { color: var(--heading); font-weight: var(--w-strong); }
     .page-head + #err + h2 { margin-top: 0; }
     #pending, #approved { min-height: 29px; }  /* room for the empty line before data arrives */
+    .card .head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+    .card p { margin: var(--s1) 0 0; }
+    .card pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .card .doc { max-height: none; overflow: visible; }
+    .card dl { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); margin: var(--s2) 0 0; font-size: var(--fs-sm); }
+    .card dt { color: var(--muted); }
+    .card dd { margin: 0; overflow-wrap: anywhere; }
+    .card summary { cursor: pointer; color: var(--muted); font-size: var(--fs-sm); width: fit-content; margin-top: var(--s2); }
+    .card .reason { flex: 1 1 200px; min-width: 0; }
+    #approved .doc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    #audit { min-width: 520px; }  /* the table scrolls inside .scroll instead of crushing Detail */
+    #audit td:last-child { overflow-wrap: anywhere; }
+    #more-approved, #more-audit { margin-top: var(--s2); }
   </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
   <header class="page-head">
     <div><h1>Approvals</h1><p>Anything an AI wants to change waits here for a human. Approve it, reject it, or roll it back later.</p></div>
   </header>
   <p id="err" class="error" role="alert"></p>
-  <h2>Waiting for approval</h2><div id="pending"></div>
-  <h2>Approved</h2><div id="approved"></div>
-  <h2>Audit log</h2>
-  <div class="scroll"><table id="audit"></table></div>
-</div>
+  <h2 id="h-pending" tabindex="-1">Waiting for approval</h2><div id="pending" data-leave></div>
+  <h2 data-late hidden>Approved</h2><div id="approved" data-leave data-late hidden></div>
+  <button class="secondary" id="more-approved" data-do="more" data-list="approved" hidden></button>
+  <h2 data-late hidden>Audit log</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Audit log" data-late hidden><table id="audit"></table></div>
+  <button class="secondary" id="more-audit" data-do="more" data-list="audit" hidden></button>
+</main>
 <script src="/fmt.js"></script>
 <script src="/gate.js"></script>
 </body>

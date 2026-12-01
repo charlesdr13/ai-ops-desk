@@ -6,65 +6,87 @@
   <title>Docs bot</title>
   <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
   try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
-  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
     .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--s4); align-items: start; }
     .log { height: 280px; overflow: auto; margin-bottom: var(--s2); padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r); background: var(--canvas); }
-    .msg { margin: var(--s1) 0; padding: var(--s2) var(--s3); border-radius: var(--r); background: var(--raised); color: var(--heading); }
+    .msg { margin: var(--s1) 0; padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--raised); color: var(--heading); }
     .msg.user { background: var(--accent-soft); margin-left: var(--s6); }
+    .msg.error { color: var(--danger); }
     .msg .muted { margin-top: var(--s1); font-size: var(--fs-sm); }
+    .src { margin-top: var(--s1); font-size: var(--fs-sm); }
+    .src-id { font: var(--fs-xs) var(--mono); }
     .row input { flex: 1; min-width: 8rem; }
     td { vertical-align: middle; }
+    .flush th:first-child, .flush td:first-child { padding-left: 0; }
+    .flush th:last-child, .flush td:last-child { padding-right: 0; }
     .kbbox { min-height: 46px; }  /* room for the one knowledge-base row before it loads */
     .suggest { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); padding: var(--s2); }
     .suggest p { margin: 0; }
-    pre { white-space: pre-wrap; word-break: break-all; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    #paste { width: 100%; }
+    #msg:empty { display: none; }
+    details.queue { margin-top: var(--s4); }
   </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
   <header class="page-head">
     <div><h1>Docs bot</h1><p>A chatbot that answers only from your documents, cites its sources and hands off to a human when it is unsure.</p></div>
   </header>
   <div class="cols">
     <section class="card">
+      <h2>Chat</h2>
+      <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+      <form class="row" id="form"><input id="q" name="q" aria-label="Question" placeholder="Ask a question…" autocomplete="off"><button id="ask">Ask</button></form>
+      <details class="queue">
+        <summary>Embed on your site</summary>
+        <pre class="muted" id="snip" translate="no"></pre>
+        <button class="secondary" id="copy">Copy snippet</button><span class="sr-only" id="sr" role="status"></span>
+      </details>
+    </section>
+    <section class="card">
       <h2>Knowledge bases</h2>
-      <div class="row"><input id="newkb" placeholder="new-kb-name"><button id="mk">Create</button></div>
-      <div class="kbbox"><table><tbody id="kbs"></tbody></table></div>
-      <h2>Add documents to <span id="cur">-</span></h2>
+      <form id="mkf">
+        <label class="label" for="newkb">New knowledge base</label>
+        <div class="row"><input id="newkb" name="kb" placeholder="e.g. cleaning-faq" autocomplete="off" spellcheck="false" autocapitalize="off"><button>Create knowledge base</button></div>
+      </form>
+      <p id="mkerr" class="error" role="alert"></p>
+      <div class="kbbox"><table class="flush"><tbody id="kbs"></tbody></table></div>
+      <h2>Add documents to <span id="cur" translate="no">-</span></h2>
+      <label class="label" for="file">Upload documents (.md, .txt, .csv)</label>
       <div class="row"><input id="file" type="file" accept=".md,.txt,.csv" multiple></div>
-      <textarea id="paste" rows="4" placeholder="...or paste text" style="width:100%"></textarea>
-      <div class="row"><button id="add" class="secondary">Add pasted text</button><span id="msg" class="muted"></span></div>
+      <label class="label" for="paste">Or paste text</label>
+      <textarea id="paste" rows="4" placeholder="Paste text…"></textarea>
+      <div class="row"><button id="add" class="secondary">Add pasted text</button><span id="msg" role="status"></span></div>
       <p class="muted">FAQ files: a .csv with <code>question,answer</code> columns.</p>
     </section>
     <section class="card">
-      <h2>Chat</h2>
-      <div class="log" id="log"></div>
-      <form class="row" id="form"><input id="q" placeholder="Ask a question" autocomplete="off"><button>Ask</button></form>
-      <h2>Embed on your site</h2>
-      <pre class="muted" id="snip"></pre>
-      <button class="secondary" id="copy">Copy snippet</button>
-    </section>
-    <section class="card">
       <h2>Human handoffs</h2>
-      <table><tbody id="hand"></tbody></table>
+      <table class="flush"><thead><tr><th>Knowledge base</th><th>Question</th><th>When</th></tr></thead><tbody id="hand"></tbody></table>
     </section>
   </div>
-</div>
+</main>
 <script src="/fmt.js"></script>
 <script>
 const $ = id => document.getElementById(id), api = "/api/docs_bot";
 let kb = "", sid = "web-" + Math.random().toString(36).slice(2, 8);
-const j = (url, opt) => fetch(api + url, opt).then(r => r.ok ? r.json() : r.json().then(e => { throw new Error(e.detail); }));
+const j = (url, opt) => fetch(api + url, opt).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(e => { throw new Error(typeof e.detail === "string" && e.detail || "The server refused it"); }));
 const post = (url, body) => j(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 function el(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+const msg = (t, bad) => { $("msg").textContent = t; $("msg").className = bad ? "error" : "muted"; };
+const busy = (b, on) => { b.disabled = on; if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); };
 const ASKS = ["How much does a house clean cost?", "What is the cancellation fee?", "Do you offer a warranty?"];
-function say(who, text, sources) {
+const clean = s => s.replace(/^#+\s*/gm, "").replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim();
+const cut = s => s.length <= 80 ? s : s.slice(0, s.lastIndexOf(" ", 80)) + "…";
+function say(who, text, sources, replace) {
   $("log").querySelector(".suggest")?.remove();
   const m = el("div", text, "msg " + who);
-  if (sources && sources.length) m.append(el("div", "Sources: " + sources.map(c => "[" + c.id + "] " + c.source + ': "' + c.text.slice(0, 90) + '..."').join("; "), "muted"));
-  $("log").append(m); $("log").scrollTop = 1e6;
+  (sources || []).forEach(c => { const d = el("div", "", "src"); d.append(el("span", `[${c.id}] ${c.source} `, "src-id"), el("span", `“${cut(clean(c.text))}”`, "muted")); m.append(d); });
+  if (replace) replace.replaceWith(m); else $("log").append(m);
+  $("log").scrollTop = 1e6;
+  return m;
 }
 function pick(name) {
   kb = name; $("cur").textContent = name || "-"; $("log").innerHTML = "";
@@ -79,41 +101,63 @@ function pick(name) {
 }
 function loadKbs() {
   j("/kbs").then(list => {
-    $("kbs").innerHTML = "";
     if (!kb && list.length) return pick(list[0].name);
+    const body = $("kbs").cloneNode(false);  // keyed by name: adding a document updates one passage count and nothing else
+    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "No knowledge bases yet. Create one above.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
     list.forEach(k => {
-      const tr = document.createElement("tr"), pickBtn = el("button", k.name, "secondary"), del = el("button", "Delete", "secondary");
+      const tr = document.createElement("tr"), pickBtn = el("button", k.name, "secondary"), del = el("button", "Delete", "danger");
       pickBtn.setAttribute("aria-pressed", k.name === kb); pickBtn.onclick = () => pick(k.name);
-      del.onclick = () => confirm("Delete " + k.name + "?") && j("/" + k.name, { method: "DELETE" }).then(() => { if (kb === k.name) kb = ""; pick(kb); });
-      const a = document.createElement("td"), b = el("td", k.chunks + " chunks"), c = document.createElement("td");
-      a.append(pickBtn); c.append(del); tr.append(a, b, c); $("kbs").append(tr);
+      del.onclick = () => {  // first click arms it for 3s, a second click deletes
+        if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = `Delete ${k.name}?`; setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete"; }, 3000); return; }
+        j("/" + k.name, { method: "DELETE" }).then(() => { if (kb === k.name) kb = ""; pick(kb); }).catch(e => msg(e.message, true));
+      };
+      const a = document.createElement("td"), b = el("td", k.chunks + " passages"), c = document.createElement("td");
+      a.append(pickBtn); c.append(del); tr.append(a, b, c); tr.dataset.k = k.name; body.append(tr);
     });
+    fmt.morph($("kbs"), body);
   });
 }
 function loadHandoffs() {
   j("/handoffs").then(list => {
-    $("hand").innerHTML = "";
-    if (!list.length) { const tr = document.createElement("tr"); tr.append(el("td", "None yet.", "muted")); $("hand").append(tr); }
-    list.forEach(h => { const tr = document.createElement("tr"); tr.append(el("td", h.kb), el("td", h.question), el("td", fmt.when(h.created_at), "nowrap")); $("hand").append(tr); });
+    const body = $("hand").cloneNode(false);
+    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "No handoffs yet.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
+    list.forEach(h => { const tr = document.createElement("tr"); tr.dataset.k = h.id; tr.append(el("td", h.kb), el("td", h.question), el("td", fmt.when(h.created_at), "nowrap")); body.append(tr); });
+    fmt.morph($("hand"), body);
   });
 }
-function upload(name, text) {
-  if (!kb) return ($("msg").textContent = "Create or pick a knowledge base first.");
-  post("/" + kb + "/docs", { name, text }).then(r => { $("msg").textContent = name + ": " + r.chunks + " chunks"; loadKbs(); })
-    .catch(e => $("msg").textContent = e.message);
+function upload(name, text) {  // resolves true when the passages were stored
+  if (!kb) { msg("Create or pick a knowledge base first.", true); return Promise.resolve(false); }
+  return post("/" + kb + "/docs", { name, text }).then(r => { msg(name + ": " + r.chunks + " passages"); loadKbs(); return true; })
+    .catch(e => { msg(e.message, true); return false; });
 }
-$("mk").onclick = () => post("/kbs", { name: $("newkb").value }).then(r => { $("newkb").value = ""; pick(r.name); }).catch(e => $("msg").textContent = e.message);
-$("add").onclick = () => { upload("pasted-" + Date.now() + ".txt", $("paste").value); $("paste").value = ""; };
+$("mkf").onsubmit = e => {
+  e.preventDefault();
+  const btn = e.submitter ?? e.target.querySelector("button"); busy(btn, true); $("mkerr").textContent = "";
+  post("/kbs", { name: $("newkb").value }).then(r => { $("newkb").value = ""; pick(r.name); }).catch(err => $("mkerr").textContent = err.message).finally(() => busy(btn, false));
+};
+$("add").onclick = async e => {
+  busy(e.target, true);
+  if (await upload("pasted-" + Date.now() + ".txt", $("paste").value)) $("paste").value = "";  // keep the text when it was not stored
+  busy(e.target, false);
+};
 $("file").onchange = e => { [...e.target.files].forEach(f => f.text().then(t => upload(f.name, t))); e.target.value = ""; };
-$("form").onsubmit = e => {
+$("form").onsubmit = async e => {
   e.preventDefault();
   const q = $("q").value.trim();
-  if (!q || !kb) return;
+  if (!q) return;
+  if (!kb) { if (!$("log").querySelector(".pick")) $("log").append(el("p", "Pick a knowledge base first.", "muted pick")); return; }
+  const btn = $("ask"); busy(btn, true);
   $("q").value = ""; say("user", q);
-  post("/" + kb + "/ask", { question: q, session_id: sid }).then(r => { say("bot", r.answer, r.citations); if (r.handoff_id) loadHandoffs(); })
-    .catch(err => say("bot", "Error: " + err.message));
+  const wait = say("bot", "Searching your documents…"); wait.setAttribute("aria-busy", "true");
+  try { const r = await post("/" + kb + "/ask", { question: q, session_id: sid }); say("bot", r.answer, r.citations, wait); if (r.handoff_id) loadHandoffs(); }
+  catch (err) { say("bot error", `Could not answer: ${err.message}. Try again.`, null, wait); }
+  finally { busy(btn, false); }
 };
-$("copy").onclick = () => navigator.clipboard.writeText($("snip").textContent);
+$("copy").onclick = e => {
+  const b = e.target;
+  navigator.clipboard.writeText($("snip").textContent).then(() => { b.textContent = "Copied"; $("sr").textContent = "Snippet copied"; setTimeout(() => { b.textContent = "Copy snippet"; $("sr").textContent = ""; }, 1500); },
+    () => msg("Copy failed. Select the snippet and copy it by hand.", true));
+};
 loadKbs(); loadHandoffs();
 </script>
 </body>

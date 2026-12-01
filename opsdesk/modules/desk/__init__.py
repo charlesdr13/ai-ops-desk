@@ -3,6 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
+from fastapi import Request as HTTPRequest
 from pydantic import BaseModel, Field
 
 from opsdesk import jobs, llm, outbox, tools
@@ -76,11 +77,15 @@ class NoteParams(BaseModel):
     ticket_id: int | None = None
 
 
+SEED = "(source='seed' AND owner IS NULL)"  # shipped samples; a visitor's ticket always has an owner in the demo
+
+
 @tools.tool("desk.search_tickets", "Search desk tickets by words in the request or title.", SearchParams)
 def search_tickets(p: SearchParams) -> dict:
     like = f"%{p.query}%"
+    seed_only = f" AND {SEED}" if settings.PUBLIC_DEMO else ""  # a visitor's agent must not read other visitors' tickets
     rows = connect().execute(
-        "SELECT id, title, status FROM tickets WHERE text LIKE ? OR title LIKE ? ORDER BY id DESC LIMIT ?",
+        f"SELECT id, title, status FROM tickets WHERE (text LIKE ? OR title LIKE ?){seed_only} ORDER BY id DESC LIMIT ?",
         (like, like, p.limit),
     ).fetchall()
     return {"tickets": [dict(r) for r in rows]}
@@ -200,7 +205,7 @@ def _run(tid: int, step: int, ctx: list) -> None:
             _event(tid, "thought", out.thought)
             for c in [] if wrap_up else out.tool_calls:
                 _event(tid, "tool_call", c.model_dump())
-                res = tools.call_tool(c.name, c.args, actor)
+                res = tools.call_tool(c.name, c.args, actor, ref=f"ticket:{tid}")
                 if res["status"] == "paused":
                     _set(tid, status="waiting_approval")
                     _event(tid, "approval_wait", {"action_id": res["action_id"], "tool": c.name})
@@ -251,30 +256,42 @@ class Request(BaseModel):
     source: str = "web"
 
 
-def new_request(text: str, source: str) -> int:
+def new_request(text: str, source: str, owner: str | None = None) -> int:
     cur = connect().execute(
-        "INSERT INTO tickets (text, source, title, created_at, updated_at) VALUES (?,?,?,?,?)",
-        (text, source, text.strip()[:60], now(), now()),
+        "INSERT INTO tickets (text, source, title, owner, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+        (text, source, text.strip()[:60], owner, now(), now()),
     )
     jobs.enqueue("desk.route", {"ticket_id": cur.lastrowid})
     return cur.lastrowid
 
 
+def _visitor(request: HTTPRequest) -> str | None:
+    return getattr(request.state, "visitor", None) if settings.PUBLIC_DEMO else None
+
+
 @router.post("/requests")
-def post_request(r: Request):
+def post_request(r: Request, request: HTTPRequest):
     if not r.text.strip():
         raise HTTPException(422, "text is empty")
-    return {"ticket_id": new_request(r.text, r.source)}
+    return {"ticket_id": new_request(r.text, r.source, _visitor(request))}
 
 
 @router.get("/tickets")
-def list_tickets():
-    return [dict(r) for r in connect().execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 200")]
+def list_tickets(request: HTTPRequest):
+    if settings.PUBLIC_DEMO:  # seed tickets plus the caller's own
+        rows = connect().execute(f"SELECT * FROM tickets WHERE {SEED} OR owner=? ORDER BY id DESC LIMIT 200",
+                                 (_visitor(request),))
+    else:
+        rows = connect().execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 200")
+    return [dict(r) for r in rows]
 
 
 @router.get("/tickets/{tid}")
-def get_ticket(tid: int):
+def get_ticket(tid: int, request: HTTPRequest):
     t = _ticket(tid)
+    if t is not None and settings.PUBLIC_DEMO and not (t["source"] == "seed" and t["owner"] is None) \
+            and t["owner"] != _visitor(request):
+        t = None
     if t is None:
         raise HTTPException(404, "no such ticket")
     events = connect().execute("SELECT * FROM ticket_events WHERE ticket_id=? ORDER BY id", (tid,))

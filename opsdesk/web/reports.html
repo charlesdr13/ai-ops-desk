@@ -6,69 +6,92 @@
   <title>Reports</title>
   <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
   try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
-  <link rel="preload" href="/fonts/Figtree.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
     .cols { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--s4); align-items: start; }
     @media (max-width: 700px) { .cols { grid-template-columns: minmax(0, 1fr); } }
     .cols > .card:first-child { padding: var(--s2); }
-    #list a { display: block; padding: 6px var(--s2); border-radius: var(--r); color: var(--text); }
-    #list a:hover { background: var(--hover); text-decoration: none; }
+    #list button { display: flex; justify-content: flex-start; width: 100%; text-align: left; padding: var(--s2); border-radius: var(--r-sm); background: none; color: var(--text); border: 0; box-shadow: none; font-weight: var(--w-body); }
+    @media (hover: hover) and (pointer: fine) { #list button:hover { background: var(--hover); } }
+    #list button[aria-current="true"] { background: var(--control); color: var(--heading); }
     #list .muted { padding: var(--s2); }
-    #view { max-width: 75ch; }
-    @media (max-width: 700px) { #list { min-height: 8rem; } }
+    #view > * { max-width: 75ch; }
+    #view > h2 { font-size: var(--fs-lg); }
+    #view h3 { font-size: var(--fs-sm); color: var(--muted); margin: var(--s5) 0 var(--s2); }
+    .counts { display: grid; grid-template-columns: 1fr auto; margin: 0 0 var(--s2); }
+    .counts dt, .counts dd { margin: 0; padding: var(--s1) 0; border-bottom: 1px solid var(--line); }
+    .counts dd { text-align: right; font-variant-numeric: tabular-nums; }
+    @media (max-width: 700px) { #list { display: flex; gap: var(--s1); overflow-x: auto; min-height: 44px; } #list button { width: auto; flex: none; white-space: nowrap; } }  /* a row of date chips */
   </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
   <header class="page-head">
     <div><h1>Reports</h1><p>A daily digest across every module, with a short AI summary of the day.</p></div>
-    <div class="actions"><button id="run">Run now</button></div>
+    <div class="actions"><button id="run">Run report now</button></div>
   </header>
+  <p id="err" class="error" role="alert"></p>
   <div class="cols">
     <div class="card"><div id="list"></div></div>
-    <div class="card" id="view"><p class="muted">Pick a report.</p></div>
+    <div class="card" id="view"><p class="muted">Select a report to read it.</p></div>
   </div>
-</div>
+</main>
 <script src="/fmt.js"></script>
 <script>
-const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const esc = fmt.esc;
+let shown = null;
 
 // the digest only uses "# ", "## ", "- " lines and plain paragraphs
 const human = s => s.replace(/\b\d{4}-\d{2}-\d{2}\b/g, fmt.day).replace(/\b[a-z]+(?:_[a-z]+)+\b/g, fmt.label).replace(/^- ([a-z][a-z ]*):/gm, (_, k) => "- " + fmt.label(k) + ":");  // 2026-11-30 -> Nov 30, not_now -> Not now
 function md(text) {
-  let out = "", inList = false;
+  let out = "", open = "";  // open: the list element in progress, "ul" or "dl"
+  const close = () => { out += open === "ul" ? "</ul>" : open === "dl" ? "</dl>" : ""; open = ""; };
   for (const line of human(text).split("\n")) {
-    if (inList && !line.startsWith("- ")) { out += "</ul>"; inList = false; }
+    const n = line.match(/^- (.+): (\d[\d,.]*)$/);  // "- Bounce: 1" lines line up as a count table
+    const kind = n ? "dl" : line.startsWith("- ") ? "ul" : "";
+    if (open && kind !== open) close();
     if (line.startsWith("## ")) out += `<h3>${esc(line.slice(3))}</h3>`;
     else if (line.startsWith("# ")) out += `<h2>${esc(line.slice(2))}</h2>`;
-    else if (line.startsWith("- ")) { if (!inList) { out += "<ul>"; inList = true; } out += `<li>${esc(line.slice(2))}</li>`; }
+    else if (kind) { if (!open) { out += kind === "dl" ? '<dl class="counts">' : "<ul>"; open = kind; } out += n ? `<dt>${esc(n[1])}</dt><dd>${esc(n[2])}</dd>` : `<li>${esc(line.slice(2))}</li>`; }
     else if (line.trim()) out += `<p>${esc(line)}</p>`;
   }
-  return out + (inList ? "</ul>" : "");
+  close();
+  return out;
 }
 
 async function open(id) {
+  shown = id;
+  document.querySelectorAll("#list button").forEach(b => b.dataset.k == id ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
   const r = await (await fetch(`/api/reports/${id}`)).json();
-  document.getElementById("view").innerHTML = md(r.body);
+  fmt.patch(document.getElementById("view"), md(r.body));
 }
 
 async function load(openFirst) {
   const rs = await (await fetch("/api/reports")).json();
-  document.getElementById("list").innerHTML = rs.length ? "" : '<p class="muted">No reports yet.</p>';
+  const box = document.getElementById("list").cloneNode(false);  // keyed by id: Run now adds the new day and leaves the others alone
+  if (!rs.length) box.innerHTML = '<p class="muted" data-k="none">No reports yet.</p>';
   for (const r of rs) {
-    const a = document.createElement("a");
-    a.href = "#";
-    a.textContent = fmt.day(r.day); a.title = "Report #" + r.id;
-    a.onclick = e => { e.preventDefault(); open(r.id); };
-    document.getElementById("list").append(a);
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.dataset.k = r.id;
+    btn.textContent = fmt.day(r.day); btn.title = "Report #" + r.id;
+    if (r.id === shown) btn.setAttribute("aria-current", "true");  // set while building: morph strips attributes the fresh node lacks
+    btn.onclick = () => open(r.id);
+    box.append(btn);
   }
+  fmt.morph(document.getElementById("list"), box);
   if (openFirst && rs.length) open(rs[0].id);
 }
 
-document.getElementById("run").onclick = async () => {
-  await fetch("/api/reports/run", { method: "POST" });
-  load(true);
+document.getElementById("run").onclick = async e => {
+  const b = e.target, err = document.getElementById("err");
+  b.disabled = true; b.setAttribute("aria-busy", "true"); b.textContent = "Running…"; err.textContent = "";
+  try {
+    const r = await fetch("/api/reports/run", { method: "POST" });
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).detail) || r.statusText || "The server refused it");
+    await load(true);
+  } catch (x) { err.textContent = "Could not run the report: " + x.message + ". Try again."; }
+  finally { b.disabled = false; b.removeAttribute("aria-busy"); b.textContent = "Run report now"; }
 };
 load(true);
 </script>
