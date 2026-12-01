@@ -60,7 +60,7 @@ def _real(system, user, purpose, parse, json_mode):
     provider, model = settings.LLM_PROVIDER, model_name()
     key = settings.OPENROUTER_API_KEY if provider == "openrouter" else settings.OPENGATEWAY_API_KEY
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    body = {"model": model, **({"response_format": {"type": "json_object"}} if json_mode else {})}
+    body = {"model": model, "max_tokens": 2000, **({"response_format": {"type": "json_object"}} if json_mode else {})}
     headers = {"Authorization": f"Bearer {key}"}
     error = ""
     for attempt in range(MAX_TRIES):
@@ -78,10 +78,11 @@ def _real(system, user, purpose, parse, json_mode):
             data = r.json()
             usage = data.get("usage") or {}
             tin, tout = usage.get("prompt_tokens"), usage.get("completion_tokens")
-            cost = usage.get("cost")
-            if cost is None and tin is not None:
-                cost = tin * PRICE_IN + (tout or 0) * PRICE_OUT
             text = data["choices"][0]["message"]["content"] or ""
+            cost = usage.get("cost")
+            if cost is None:  # no usage block: estimate ~4 chars a token so the dollar cap still counts the call
+                cost = ((tin if tin is not None else sum(len(m["content"]) for m in messages) // 4) * PRICE_IN
+                        + (tout if tout is not None else len(text) // 4) * PRICE_OUT)
             if not text.strip():  # reasoning models can spend the whole reply thinking
                 raise ValueError("empty reply")
             result = parse(text)

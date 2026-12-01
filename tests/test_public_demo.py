@@ -34,7 +34,7 @@ def test_demo_rejects_big_or_unsized_bodies(monkeypatch):
     assert c.post("/api/desk/requests", json={"text": "log this"}).status_code == 200
     assert c.post("/api/reports/run").status_code == 200  # a button with no body still works
     monkeypatch.setenv("PUBLIC_DEMO", "false")
-    assert c.post("/api/desk/requests", json=big).status_code == 200  # off by default
+    assert c.post("/api/desk/requests", json=big).status_code == 422  # off by default: the field's own limit answers
 
 
 def test_reset_wipes_visitor_data_and_reseeds():
@@ -91,6 +91,17 @@ def test_reset_keeps_the_spend_ledger():
     connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, created_at) VALUES ('opengateway', 1, 0.4, 'x')")
     cli.reset_demo()
     assert connect().execute("SELECT SUM(cost_usd) FROM llm_calls").fetchone()[0] == 0.4
+
+
+def test_reset_detaches_old_calls_from_reused_ticket_ids():
+    connect().execute("INSERT INTO llm_calls (provider, ok, cost_usd, ref, created_at) VALUES ('opengateway', 1, 0.2, 'ticket:1', 'x')")
+    cli.reset_demo()
+    assert connect().execute("SELECT ref FROM llm_calls WHERE cost_usd = 0.2").fetchone()[0] is None
+
+
+def test_demo_rejects_long_desk_text():
+    r = TestClient(create_app()).post("/api/desk/requests", json={"text": "a" * 2001})
+    assert r.status_code == 422
 
 
 def test_llm_stats_never_shows_the_key(monkeypatch):

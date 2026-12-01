@@ -32,6 +32,9 @@ def create_app() -> FastAPI:
         if settings.PUBLIC_DEMO and request.method in ("POST", "PUT", "PATCH"):
             # behind the Cloudflare tunnel the socket address is the tunnel, so trust Cloudflare's header
             ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+            # shortcut: a caller that reaches the app without Cloudflare can fake this header; the daily dollar cap is the hard bound
+            if len(hits) > 10_000:  # faked addresses must not grow memory forever
+                hits.clear()
             q, t = hits[ip], time.monotonic()
             while q and t - q[0] > DEMO_WINDOW_S:
                 q.popleft()

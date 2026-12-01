@@ -3,7 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from opsdesk import jobs, llm, outbox, tools
 from opsdesk.config import settings
@@ -247,7 +247,7 @@ router = APIRouter()
 
 
 class Request(BaseModel):
-    text: str
+    text: str = Field(max_length=2000)  # every agent step resends it to the model, so length is spend
     source: str = "web"
 
 

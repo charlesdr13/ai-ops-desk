@@ -22,6 +22,7 @@ def reset_demo() -> None:
     conn.execute("PRAGMA foreign_keys=OFF")  # delete in any order
     for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'llm_calls'").fetchall():
         conn.execute(f'DELETE FROM "{t}"')
+    conn.execute("UPDATE llm_calls SET ref = NULL")  # ticket ids restart after the wipe; old calls must not attach to new tickets
     conn.execute("PRAGMA foreign_keys=ON")
     _each_module("seed", conn)
 

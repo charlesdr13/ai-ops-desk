@@ -92,6 +92,15 @@ def test_opengateway_logs_cost_latency_and_retries_empty(monkeypatch):
     assert c[1]["cost_usd"] == pytest.approx(3 * llm.PRICE_IN + 2 * llm.PRICE_OUT)  # no usage.cost: list price
 
 
+def test_cost_is_estimated_when_usage_is_missing(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "opengateway")
+    monkeypatch.setenv("OPENGATEWAY_API_KEY", "k")
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "x" * 400}}]})))
+    llm.complete_text("s", "u" * 4000, lambda: "", "t")
+    assert rows("SELECT cost_usd FROM llm_calls")[0]["cost_usd"] == pytest.approx(1000 * llm.PRICE_IN + 100 * llm.PRICE_OUT, rel=0.01)
+
+
 def test_usd_cap_stops_real_calls(monkeypatch):
     seen = _openrouter(monkeypatch, [(200, '{"text": "ok"}')] * 3)
     monkeypatch.setenv("LLM_DAILY_USD_CAP", "0.10")
