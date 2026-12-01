@@ -68,9 +68,15 @@ def _load(conn, action_id: int, expect: str):
     return row
 
 
+def _claim(conn, action_id: int, old: str, new: str) -> None:
+    if not conn.execute("UPDATE pending_actions SET status=? WHERE id=? AND status=?", (new, action_id, old)).rowcount:
+        raise ToolError(f"action {action_id} is no longer {old}")
+
+
 def approve(action_id: int, approver: str) -> dict:
     conn = connect()
     row = _load(conn, action_id, "pending")
+    _claim(conn, action_id, "pending", "running")  # a concurrent approve loses here and never runs the tool
     t = _tools[row["tool"]]
     try:
         result = t.fn(t.params.model_validate_json(row["args"]))
@@ -92,8 +98,9 @@ def approve(action_id: int, approver: str) -> dict:
 def reject(action_id: int, approver: str, reason: str = "") -> dict:
     conn = connect()
     _load(conn, action_id, "pending")
+    _claim(conn, action_id, "pending", "rejected")
     conn.execute(
-        "UPDATE pending_actions SET status='rejected', reason=?, decided_by=?, decided_at=? WHERE id=?",
+        "UPDATE pending_actions SET reason=?, decided_by=?, decided_at=? WHERE id=?",
         (reason, approver, now(), action_id),
     )
     _audit(conn, action_id, "rejected", approver, {"reason": reason})
@@ -106,8 +113,12 @@ def rollback(action_id: int, approver: str) -> dict:
     t = _tools[row["tool"]]
     if t.undo is None:
         raise ToolError(f"tool {t.name!r} has no undo")
-    t.undo(json.loads(row["result"]))
-    conn.execute("UPDATE pending_actions SET status='rolled_back' WHERE id=?", (action_id,))
+    _claim(conn, action_id, "approved", "rolled_back")
+    try:
+        t.undo(json.loads(row["result"]))
+    except Exception:
+        conn.execute("UPDATE pending_actions SET status='approved' WHERE id=?", (action_id,))
+        raise
     _audit(conn, action_id, "rolled_back", approver)
     return {"status": "rolled_back"}
 

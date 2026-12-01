@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS desk_notes (
     id INTEGER PRIMARY KEY, ticket_id INTEGER, text TEXT NOT NULL, created_at TEXT);
 """
 MAX_STEPS = 4
-CHECK_S = 3  # seconds between approval checks; grows while the action stays pending
+CHECK_S = 3  # seconds between approval checks
+MAX_CHECKS = 1200  # about an hour, then the ticket fails instead of polling forever
 
 AGENTS = {
     "ops": "You run internal operations: notes, logs, bookkeeping.",
@@ -143,8 +144,12 @@ def _ticket(tid: int):
 @jobs.handler("desk.route")
 def route_job(payload: dict) -> None:
     t = _ticket(payload["ticket_id"])
-    r = llm.complete_json("Pick the agent (ops, copy, research, support) for this request.", t["text"],
-                          Route, lambda: _mock_route(t["text"]), "desk.route")
+    try:
+        r = llm.complete_json("Pick the agent (ops, copy, research, support) for this request.", t["text"],
+                              Route, lambda: _mock_route(t["text"]), "desk.route")
+    except Exception as e:  # same as _run: the ticket records it instead of staying queued
+        _fail(t["id"], str(e))
+        return
     if r.agent not in AGENTS:
         r.agent = "ops"
     _set(t["id"], agent=r.agent, title=r.title, priority=r.priority)
@@ -192,9 +197,12 @@ def run_job(payload: dict) -> None:
 def check_job(payload: dict) -> None:
     tid = payload["ticket_id"]
     a = connect().execute("SELECT * FROM pending_actions WHERE id=?", (payload["action_id"],)).fetchone()
-    if a["status"] == "pending":
+    if a["status"] in ("pending", "running"):
         n = payload["n"] + 1
-        jobs.enqueue("desk.check", {**payload, "n": n}, _later(CHECK_S * min(n + 1, 20)))
+        if n > MAX_CHECKS:
+            _fail(tid, "approval timed out")
+            return
+        jobs.enqueue("desk.check", {**payload, "n": n}, _later(CHECK_S))
     elif a["status"] in ("approved", "rolled_back"):
         result = json.loads(a["result"])
         _event(tid, "tool_result", result)
@@ -257,6 +265,8 @@ def telegram(update: dict):
 
 
 def seed(conn) -> None:
+    if conn.execute("SELECT 1 FROM tickets").fetchone():
+        return
     for text, agent, answer in [
         ("Write a short email announcing our new opening hours", "copy", "Draft ready: we now open at 8am."),
         ("Customer says the invoice link is broken", "support", "Sent a fresh invoice link."),

@@ -15,7 +15,20 @@ _DEFAULTS = {
     "TELEGRAM_BOT_TOKEN": "",
     "TELEGRAM_CHAT_ID": "",
     "PUBLIC_DEMO": False,
+    "REPORT_EMAIL_TO": "ops@example.com",
 }
+
+
+def load_env(path: str = ".env") -> None:
+    """KEY=VALUE lines from a .env file; variables already in the environment win."""
+    try:
+        lines = open(path).read().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        key, sep, val = line.partition("=")
+        if sep and not key.lstrip().startswith("#") and key.strip():
+            os.environ.setdefault(key.strip(), val.strip().strip("\"'"))
 
 
 class Settings:
@@ -31,4 +44,5 @@ class Settings:
         return type(default)(raw)
 
 
+load_env()
 settings = Settings()

@@ -166,6 +166,54 @@ def test_outbox_stays_logged_without_config():
     assert len(ids) == 3
 
 
+def test_telegram_error_never_stores_the_bot_token(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "SECRET123")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
+    monkeypatch.setattr(httpx, "post", lambda url, **k: httpx.Response(401, request=httpx.Request("POST", url)))
+    oid = outbox.send("telegram", "", "s", "b")
+    row = rows("SELECT status, error FROM outbox WHERE id=?", oid)[0]
+    assert row["status"] == "error" and "SECRET123" not in row["error"]
+
+
+def test_concurrent_approve_runs_the_tool_once():
+    import threading
+    import time
+
+    ran = []
+
+    @tools.tool("t.slow", "Slow", Note, write=True)
+    def slow(a):
+        time.sleep(0.3)
+        ran.append(1)
+        return {}
+
+    aid = tools.call_tool("t.slow", {"text": "x"}, "u")["action_id"]
+    errs = []
+
+    def go():
+        try:
+            tools.approve(aid, "web")
+        except tools.ToolError as e:
+            errs.append(e)
+
+    ts = [threading.Thread(target=go) for _ in range(2)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len(ran) == 1 and len(errs) == 1
+
+
+def test_env_file_fills_settings_but_real_env_wins(tmp_path, monkeypatch):
+    from opsdesk.config import load_env, settings
+
+    (tmp_path / ".env").write_text("# c\n\nREPORT_EMAIL_TO=boss@x.example\nSMTP_USER=fromfile\n")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("REPORT_EMAIL_TO", "x")
+    monkeypatch.delenv("REPORT_EMAIL_TO")
+    monkeypatch.setenv("SMTP_USER", "real")
+    load_env()
+    assert settings.REPORT_EMAIL_TO == "boss@x.example" and settings.SMTP_USER == "real"
+
+
 # --- app ---
 
 def test_modules_endpoint_lists_discovered_module(tmp_path, monkeypatch):

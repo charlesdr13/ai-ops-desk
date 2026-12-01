@@ -117,8 +117,16 @@ def send_reply(reply_id: int) -> dict:
     if not r["draft"].strip():
         raise ValueError("no draft to send")
     subject = r["subject"] if r["subject"].lower().startswith("re:") else f"Re: {r['subject']}"
-    outbox_id = outbox.send("email", r["from_addr"], subject, r["draft"], ref=f"reply:{reply_id}")
-    connect().execute("UPDATE replies SET status='sent', sent_at=? WHERE id=?", (now(), reply_id))
+    conn = connect()
+    if not conn.execute("UPDATE replies SET status='sending' WHERE id=? AND status NOT IN ('sent','sending')",
+                        (reply_id,)).rowcount:  # a concurrent click loses here
+        raise ValueError("already sent")
+    try:
+        outbox_id = outbox.send("email", r["from_addr"], subject, r["draft"], ref=f"reply:{reply_id}")
+    except Exception:
+        conn.execute("UPDATE replies SET status=? WHERE id=?", (r["status"], reply_id))
+        raise
+    conn.execute("UPDATE replies SET status='sent', sent_at=? WHERE id=?", (now(), reply_id))
     return {"reply_id": reply_id, "outbox_id": outbox_id}
 
 

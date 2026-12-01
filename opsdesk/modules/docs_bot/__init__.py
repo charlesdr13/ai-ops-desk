@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS handoffs (
 CHUNK_SIZE, OVERLAP = 800, 100
 TOP_K, MIN_SCORE, HISTORY = 3, 0.2, 6
 K1, B = 1.5, 0.75
-STOP = set("a an and are as at be by can do does for from how i in is it my of on or the to we what when where which who will with you your".split())
+STOP = set("a an and are as at be by can do does for from how i in is it my of on or the to we what when where which who will with you your much many get need".split())
 DONT_KNOW = "I don't know the answer to that from our documents. I have passed your question to a human."
 
 
@@ -75,13 +75,15 @@ class BM25:
         return sorted(scored, key=lambda x: -x[1])[:k]
 
 
-_index: dict[str, BM25] = {}  # shortcut: per-process cache, so a separate worker would not see changes; fine as only the server queries
+_index: dict[str, tuple[tuple, BM25]] = {}  # per-process cache, keyed by the KB's (chunk count, max id) so other processes' edits show up
 
 
 def _bm25(conn, kb: str) -> BM25:
-    if kb not in _index:
-        _index[kb] = BM25([(r["id"], r["text"]) for r in conn.execute("SELECT id, text FROM docs_chunks WHERE kb=?", (kb,))])
-    return _index[kb]
+    sig = tuple(conn.execute("SELECT COUNT(*), MAX(id) FROM docs_chunks WHERE kb=?", (kb,)).fetchone())
+    if kb not in _index or _index[kb][0] != sig:
+        docs = [(r["id"], r["text"]) for r in conn.execute("SELECT id, text FROM docs_chunks WHERE kb=?", (kb,))]
+        _index[kb] = (sig, BM25(docs))
+    return _index[kb][1]
 
 
 def add_doc(conn, kb: str, source: str, text: str) -> int:
@@ -123,7 +125,8 @@ def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
     conn = connect()
     hits = _bm25(conn, kb).search(question)
     hits = [h for h in hits if h[1] >= MIN_SCORE]
-    chunks = [dict(conn.execute("SELECT id, source, text FROM docs_chunks WHERE id=?", (i,)).fetchone()) for i, _ in hits]
+    rows = [conn.execute("SELECT id, source, text FROM docs_chunks WHERE id=?", (i,)).fetchone() for i, _ in hits]
+    chunks = [dict(r) for r in rows if r]  # a chunk deleted since indexing is skipped
     hist = conn.execute(
         "SELECT role, text FROM docs_messages WHERE kb=? AND session_id=? ORDER BY id DESC LIMIT ?",
         (kb, session_id, HISTORY),
@@ -141,7 +144,7 @@ def ask(kb: str, question: str, session_id: str, record: bool = True) -> dict:
                 "answer": f"{_best_sentence(chunks[0]['text'], question)} [{chunks[0]['id']}]",
                 "citations": [chunks[0]["id"]],
                 # mock stands in for a cautious model: unsure unless most question words are in the source
-                "confident": _coverage(question, chunks[0]["text"]) >= 0.5,
+                "confident": _coverage(question, chunks[0]["text"]) >= 0.75,
             },
             "docs_bot.ask",
         )

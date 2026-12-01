@@ -42,5 +42,6 @@ def send(channel: Literal["email", "sms", "telegram"], to: str, subject: str, bo
             sender(to, subject, body)
             conn.execute("UPDATE outbox SET status='sent' WHERE id=?", (cur.lastrowid,))
         except Exception as e:
-            conn.execute("UPDATE outbox SET status='error', error=? WHERE id=?", (str(e), cur.lastrowid))
+            err = str(e).replace(settings.TELEGRAM_BOT_TOKEN, "***") if settings.TELEGRAM_BOT_TOKEN else str(e)  # httpx errors carry the bot URL
+            conn.execute("UPDATE outbox SET status='error', error=? WHERE id=?", (err, cur.lastrowid))
     return cur.lastrowid
