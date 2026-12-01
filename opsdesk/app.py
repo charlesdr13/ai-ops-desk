@@ -23,10 +23,11 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def demo_body_limit(request: Request, call_next):
-        # the server reads exactly Content-Length bytes, so the declared length bounds the body
+        # the server reads exactly Content-Length bytes, so the declared length bounds the body;
+        # a chunked body has no declared length, and no length header at all means no body
         if settings.PUBLIC_DEMO and request.method in ("POST", "PUT", "PATCH"):
-            n = request.headers.get("content-length", "")
-            if not n.isdigit() or int(n) > MAX_DEMO_BODY:
+            n = request.headers.get("content-length")
+            if "transfer-encoding" in request.headers or (n is not None and (not n.isdigit() or int(n) > MAX_DEMO_BODY)):
                 return JSONResponse({"detail": "public demo: request body over 1 MB or without a length"}, 413)
         return await call_next(request)
 

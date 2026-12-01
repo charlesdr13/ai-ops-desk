@@ -32,6 +32,7 @@ def test_demo_rejects_big_or_unsized_bodies(monkeypatch):
     assert c.post("/api/desk/requests", content=iter([b'{"text":"hi"}']),  # streamed: no Content-Length
                   headers={"content-type": "application/json"}).status_code == 413
     assert c.post("/api/desk/requests", json={"text": "log this"}).status_code == 200
+    assert c.post("/api/reports/run").status_code == 200  # a button with no body still works
     monkeypatch.setenv("PUBLIC_DEMO", "false")
     assert c.post("/api/desk/requests", json=big).status_code == 200  # off by default
 
