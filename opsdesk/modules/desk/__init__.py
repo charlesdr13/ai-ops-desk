@@ -3,7 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from opsdesk import jobs, llm, outbox, tools
 from opsdesk.config import settings
@@ -25,11 +25,25 @@ CHECK_S = 3  # seconds between approval checks while someone is likely watching
 SLOW_CHECK_S, FAST_CHECKS = 30, 100  # after ~5 min, check every 30s; never time out (approval can come any time)
 
 AGENTS = {
-    "ops": "You run internal operations: notes, logs, bookkeeping.",
-    "copy": "You write short marketing and customer copy.",
-    "research": "You research a question and report what you find.",
-    "support": "You answer customer problems politely.",
+    "ops": "You are the operations agent: processes, scheduling, staffing, bookkeeping and internal fixes.",
+    "copy": "You are the copy agent: marketing, sales and customer-facing messages.",
+    "research": "You are the research agent: options, competitors, numbers and recommendations.",
+    "support": "You are the support agent: customer problems, complaints and how to answer them.",
 }
+ROUTE_SYSTEM = (
+    "You are the dispatcher of an AI operations desk for a small business. Read the owner's request and pick"
+    " one agent: ops (operations, processes, scheduling, internal notes), copy (marketing and customer-facing"
+    " writing), research (analysis, options, competitors), support (customer problems). title: at most 8 words."
+    " priority: high only if money or customers are being lost right now. reason: one plain sentence.")
+WORK = (
+    " A business owner sent the request below. Work it like a senior consultant who ships:"
+    " 1) Step 1: write a concrete deliverable they can use today (a numbered plan, message drafts"
+    " or a checklist; specific to their business, at most 180 words, short plain lines, no markdown headings)"
+    " and save it with one desk.create_note call (text = the deliverable, ticket_id = the ticket id). A human"
+    " approves every saved note, so do not give a final answer on that step."
+    " Never ask the owner questions; make sensible assumptions.")
+FINISH = (" Your deliverable for the request below was approved by a human and saved. Make no tool calls."
+          " Reply with final: two sentences, what you did and the first thing the owner should do next.")
 
 
 class Route(BaseModel):
@@ -137,15 +151,27 @@ def _later(seconds: int) -> str:
     return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat(timespec="seconds")
 
 
+def _for_ticket(fn):
+    """Tag the job's LLM calls with its ticket, so the ticket can show what each call cost."""
+    def run(payload: dict) -> None:
+        tok = llm.ref.set(f"ticket:{payload['ticket_id']}")
+        try:
+            fn(payload)
+        finally:
+            llm.ref.reset(tok)
+    return run
+
+
 def _ticket(tid: int):
     return connect().execute("SELECT * FROM tickets WHERE id=?", (tid,)).fetchone()
 
 
 @jobs.handler("desk.route")
+@_for_ticket
 def route_job(payload: dict) -> None:
     t = _ticket(payload["ticket_id"])
     try:
-        r = llm.complete_json("Pick the agent (ops, copy, research, support) for this request.", t["text"],
+        r = llm.complete_json(ROUTE_SYSTEM, t["text"],
                               Route, lambda: _mock_route(t["text"]), "desk.route")
     except Exception as e:  # same as _run: the ticket records it instead of staying queued
         _fail(t["id"], str(e))
@@ -163,12 +189,16 @@ def _run(tid: int, step: int, ctx: list) -> None:
     actor = f"desk:{t['agent']}"
     try:
         while step < MAX_STEPS:
+            # after an approved write the agent only wraps up: a fast model otherwise tends to redo the work
+            wrap_up = any(isinstance(c, dict) and c.get("status") == "approved" for c in ctx)
             out = llm.complete_json(
-                f"{AGENTS[t['agent']]} Tools: {json.dumps(tools.list_tools())}", f"{t['text']}\nContext: {json.dumps(ctx)}",
+                f"{AGENTS[t['agent']]}{FINISH}" if wrap_up else
+                f"{AGENTS[t['agent']]}{WORK} Tools: {json.dumps(tools.list_tools())}",
+                f"Ticket id: {tid}\nStep: {step + 1}\nRequest: {t['text']}\nContext: {json.dumps(ctx)}",
                 Step, lambda: _mock_step(t["agent"], t["text"], ctx), "desk.step")
             step += 1
             _event(tid, "thought", out.thought)
-            for c in out.tool_calls:
+            for c in [] if wrap_up else out.tool_calls:
                 _event(tid, "tool_call", c.model_dump())
                 res = tools.call_tool(c.name, c.args, actor)
                 if res["status"] == "paused":
@@ -189,11 +219,13 @@ def _run(tid: int, step: int, ctx: list) -> None:
 
 
 @jobs.handler("desk.run")
+@_for_ticket
 def run_job(payload: dict) -> None:
     _run(payload["ticket_id"], payload.get("step", 0), payload.get("ctx", []))
 
 
 @jobs.handler("desk.check")
+@_for_ticket
 def check_job(payload: dict) -> None:
     tid = payload["ticket_id"]
     a = connect().execute("SELECT * FROM pending_actions WHERE id=?", (payload["action_id"],)).fetchone()
@@ -203,7 +235,8 @@ def check_job(payload: dict) -> None:
     elif a["status"] in ("approved", "rolled_back"):
         result = json.loads(a["result"])
         _event(tid, "tool_result", result)
-        _run(tid, payload["step"], [*payload["ctx"], result])
+        # say what happened, or a fresh step cannot tell its own approved write from new work
+        _run(tid, payload["step"], [*payload["ctx"], {"tool": a["tool"], "status": a["status"], "result": result}])
     else:
         _fail(tid, f"action {a['status']}: {a['reason'] or a['error'] or 'no reason given'}")
 
@@ -214,7 +247,7 @@ router = APIRouter()
 
 
 class Request(BaseModel):
-    text: str
+    text: str = Field(max_length=2000)  # every agent step resends it to the model, so length is spend
     source: str = "web"
 
 
@@ -245,7 +278,9 @@ def get_ticket(tid: int):
     if t is None:
         raise HTTPException(404, "no such ticket")
     events = connect().execute("SELECT * FROM ticket_events WHERE ticket_id=? ORDER BY id", (tid,))
-    return {**dict(t), "events": [dict(e) for e in events]}
+    calls = connect().execute("SELECT id, purpose, provider, model, tokens_in, tokens_out, ok, latency_ms, cost_usd,"
+                              " created_at FROM llm_calls WHERE ref=? ORDER BY id", (f"ticket:{tid}",))
+    return {**dict(t), "events": [dict(e) for e in events], "calls": [dict(c) for c in calls]}
 
 
 @router.post("/telegram")

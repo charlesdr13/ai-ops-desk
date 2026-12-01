@@ -16,11 +16,13 @@ DEMO_RESET_S = 6 * 3600
 
 
 def reset_demo() -> None:
-    """Wipe every table and re-seed, so nothing a public visitor leaves survives."""
+    """Wipe every table and re-seed, so nothing a public visitor leaves survives.
+    llm_calls stays: it is the spend ledger the daily budget is counted from."""
     conn = connect()
     conn.execute("PRAGMA foreign_keys=OFF")  # delete in any order
-    for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall():
+    for (t,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != 'llm_calls'").fetchall():
         conn.execute(f'DELETE FROM "{t}"')
+    conn.execute("UPDATE llm_calls SET ref = NULL WHERE ref LIKE 'ticket:%'")  # ticket ids restart after the wipe; old calls must not attach to new tickets
     conn.execute("PRAGMA foreign_keys=ON")
     _each_module("seed", conn)
 
@@ -51,7 +53,7 @@ def _worker(tick_every: float = 30.0) -> None:
                     except Exception:  # one module's scheduler failing must not stop the others
                         traceback.print_exc()
         if not jobs.run_pending():
-            time.sleep(2.0)
+            time.sleep(0.25)  # a new desk request should start within a blink; an idle poll is one cheap query
 
 
 def main() -> None:

@@ -6,30 +6,172 @@
   <title>Desk</title>
   <link rel="stylesheet" href="/style.css">
   <style>
+    .hero { max-width: 760px; margin-bottom: var(--s5); }
+    .eyebrow { display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); color: var(--ok); font-weight: var(--w-strong); margin-bottom: var(--s3); }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgb(31 122 77 / .15); }
+    .hero h1 { font-size: clamp(24px, 3.4vw, 34px); margin-bottom: var(--s3); }
+    .hero p { font-size: var(--fs-md); color: var(--muted); max-width: 640px; }
+    .ask textarea { width: 100%; min-height: 84px; font-size: var(--fs-md); resize: vertical; padding: var(--s3); }
+    .ask .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s3); }
+    .ask .bar .grow { flex: 1; }
+    .chip { min-height: 30px; padding: 2px 10px; font-size: var(--fs-sm); font-weight: 450; }
+    .run { margin-top: var(--s4); }
+    .run-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s2); align-items: baseline; }
+    .run-head h2 { margin: 0; }
+    .sum { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .steps { list-style: none; margin: var(--s4) 0 0; padding: 0; }
+    .step { position: relative; padding: 0 0 var(--s4) 30px; animation: rise .25s ease-out both; }
+    .step::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
+    .step:last-child::before { display: none; }
+    .step .ico { position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+      font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
+    .step.wait .ico { background: var(--warn); }
+    .step.ok .ico { background: var(--ok); }
+    .step.bad .ico { background: var(--danger); }
+    .step.busy .ico { background: var(--faint); animation: pulse 1s ease-in-out infinite; }
+    .step h3 { font-size: var(--fs); margin: 0 0 2px; }
+    .step p { margin: 0 0 var(--s1); }
+    .meta { display: inline-flex; flex-wrap: wrap; gap: var(--s1); margin-top: 2px; }
+    .meta span { font: 500 var(--fs-xs)/1 var(--mono); padding: 4px 6px; border-radius: var(--r-sm); background: var(--control); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .doc { white-space: pre-wrap; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+      border-radius: var(--r); padding: var(--s3) var(--s4); margin: var(--s2) 0; font-size: var(--fs); max-height: 360px; overflow: auto; }
+    .gatebar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+    .answer { font-size: var(--fs-md); color: var(--heading); background: rgb(31 122 77 / .07); border: 1px solid rgb(31 122 77 / .25);
+      border-radius: var(--r); padding: var(--s3) var(--s4); margin-top: var(--s1); }
+    details.queue { margin-top: var(--s5); }
+    details.queue summary { cursor: pointer; color: var(--muted); font-weight: var(--w-strong); }
     .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin: 1rem 0; }
-    .col h3 { font-size: .85rem; margin: 0 0 .5rem; text-transform: uppercase; color: var(--muted); }
-    .tk { display: block; width: 100%; text-align: left; margin-bottom: .4rem; padding: .4rem .5rem; font-size: .9rem; }
-    .row { display: flex; gap: .5rem; }
-    .row textarea { flex: 1; }
-    .ev { border-left: 3px solid var(--line); padding: .1rem .6rem; margin: .3rem 0; }
-    .ev pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: .85rem; }
-    @media (max-width: 700px) { .board { grid-template-columns: 1fr; } }
+    .col { padding: var(--s3); }
+    .col h3 { font-size: .8rem; margin: 0 0 .5rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .tk { display: block; width: 100%; text-align: left; margin-bottom: .4rem; padding: .4rem .5rem; font-size: .85rem; font-weight: 450; }
+    @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+    @keyframes pulse { 50% { opacity: .35; } }
+    @media (prefers-reduced-motion: reduce) { .step, .step.busy .ico { animation: none; } }
+    @media (max-width: 800px) { .board { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
 <div class="page">
-  <form class="row" id="form">
-    <textarea id="text" rows="2" placeholder="Ask the desk, e.g. note that the Friday delivery moved to Monday" required></textarea>
-    <button>Send</button>
+  <header class="hero">
+    <div class="eyebrow"><span class="live-dot"></span><span id="engine">Live AI</span></div>
+    <h1>Describe a problem in your business. Watch AI agents fix it.</h1>
+    <p>A router picks the right agent. The agent writes a deliverable you could use today. Nothing is saved until a human approves it. Every AI call shows its model, tokens, cost and time.</p>
+    <p><a href="https://github.com/charlesdr13" target="_blank" rel="noopener">I build systems like this for founders: chatbots, AI agents and automations →</a></p>
+  </header>
+
+  <form class="card ask" id="form">
+    <label for="text" class="muted">Your problem, in one or two sentences</label>
+    <textarea id="text" maxlength="2000" placeholder="e.g. We run 3 dental clinics and 20% of patients no-show." required></textarea>
+    <div class="bar">
+      <span class="muted">Or try:</span>
+      <span id="examples" class="bar" style="margin:0"></span>
+      <span class="grow"></span>
+      <button id="go">Run it</button>
+    </div>
   </form>
-  <div class="board" id="board"></div>
-  <div class="card" id="detail" hidden></div>
+
+  <section class="card run" id="run" hidden aria-live="polite"></section>
+
+  <details class="queue" id="queue">
+    <summary>Desk queue: every ticket, by status</summary>
+    <div class="board" id="board"></div>
+  </details>
 </div>
 <script>
+const EXAMPLES = [
+  ["Dental no-shows", "We run 3 dental clinics and about 20% of patients no-show. Fix it."],
+  ["Slow lead replies", "We're a 12-person B2B agency. Website leads wait 2 days before anyone replies."],
+  ["Order-status emails", "My Shopify store gets 40 'where is my order' emails a day and my 2-person team is drowning."],
+  ["Launch email", "Write a launch email for our new oat-milk latte."],
+];
 const COLS = [["queued", "Queued"], ["working", "Working"], ["waiting_approval", "Waiting approval"], ["done", "Done"], ["failed", "Failed"]];
+const AGENT = { ops: "Operations", copy: "Copy", research: "Research", support: "Support" };
 const $ = id => document.getElementById(id);
-let open = null;
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" });
+const parse = s => { try { return JSON.parse(s); } catch { return s; } };
+let open = Number(sessionStorage.getItem("desk.open")) || null, startedAt = {}, deciding = false, scrolledTo = null;
+
+EXAMPLES.forEach(([label, text]) => {
+  const b = el("button", label, "secondary chip");
+  b.type = "button";
+  b.onclick = () => { $("text").value = text; submit(); };
+  $("examples").append(b);
+});
+
+function meta(c) {
+  if (!c) return null;
+  const m = el("div", "", "meta");
+  const short = (c.model || "").split("/").pop();
+  [short, `${(c.tokens_in || 0) + (c.tokens_out || 0)} tok`, c.cost_usd != null ? `$${c.cost_usd.toFixed(5)}` : null,
+   c.latency_ms != null ? `${(c.latency_ms / 1000).toFixed(2)}s` : null].filter(Boolean).forEach(x => m.append(el("span", x)));
+  return m;
+}
+
+function step(state, icon, title, ...body) {
+  const li = el("li", "", "step " + state);
+  li.append(el("span", icon, "ico"), el("h3", title), ...body.filter(Boolean));
+  return li;
+}
+
+async function decide(aid, verb) {
+  deciding = true;
+  try {
+    const r = await fetch(`/api/gate/${aid}/${verb}`, { method: "POST" });
+    if (!r.ok) alert((await r.json()).detail || "That did not work");
+  } finally { deciding = false; showRun(); }
+}
+
+async function showRun() {
+  if (!open) return;
+  const r = await fetch("/api/desk/tickets/" + open);
+  if (!r.ok) { open = null; $("run").hidden = true; return; }
+  const t = await r.json();
+  const calls = (t.calls || []).filter(c => c.ok), routes = calls.filter(c => c.purpose === "desk.route"), steps = calls.filter(c => c.purpose === "desk.step");
+  let si = 0;
+  const list = el("ol", "", "steps");
+  t.events.forEach((e, i) => {
+    const d = parse(e.detail);
+    if (e.kind === "route") list.append(step("ok", "1", `Routed to the ${AGENT[d.agent] || d.agent} agent · ${d.priority} priority`, el("p", d.reason, "muted"), meta(routes[0])));
+    else if (e.kind === "thought") {
+      // one AI call writes a thought and maybe a final; for the wrap-up call show only the final
+      if (t.events[i + 1]?.kind !== "final") list.append(step("", "AI", "Agent is thinking", el("p", d, "muted"), meta(steps[si++])));
+    }
+    else if (e.kind === "tool_call") {
+      const isNote = d.name === "desk.create_note";
+      list.append(step("", "⚙", isNote ? "Drafted the deliverable" : `Used tool ${d.name}`,
+        isNote ? el("div", d.args.text, "doc") : el("p", JSON.stringify(d.args), "muted")));
+    } else if (e.kind === "approval_wait") {
+      const waiting = t.status === "waiting_approval" && !t.events.slice(i + 1).some(x => x.kind === "tool_result");
+      const bar = el("div", "", "gatebar");
+      if (waiting) {
+        const ok = el("button", "Approve and save"), no = el("button", "Reject", "secondary");
+        ok.onclick = () => decide(d.action_id, "approve"); no.onclick = () => decide(d.action_id, "reject");
+        ok.disabled = no.disabled = deciding;
+        bar.append(ok, no, el("span", "This is the approval gate: AI never writes data on its own.", "muted"));
+      }
+      const li = step(waiting ? "wait" : "ok", "✋", waiting ? "Waiting for your approval" : "Approved by a human", waiting ? bar : null);
+      list.append(li);
+      if (waiting && scrolledTo !== d.action_id) { scrolledTo = d.action_id; requestAnimationFrame(() => li.scrollIntoView({ behavior: "smooth", block: "center" })); }
+    } else if (e.kind === "tool_result") list.append(step("ok", "✓", d.note_id ? `Saved as note #${d.note_id}` : "Tool result",
+      d.note_id ? null : el("p", JSON.stringify(d), "muted")));
+    else if (e.kind === "final") list.append(step("ok", "★", "Done", el("div", d, "answer"), meta(steps[si++])));
+    else if (e.kind === "error") list.append(step("bad", "!", "Stopped", el("p", d, "error")));
+  });
+  if (t.status === "queued" || t.status === "working")
+    list.append(step("busy", "…", t.status === "queued" ? "Routing your request" : "Agent is working"));
+
+  const cost = calls.reduce((s, c) => s + (c.cost_usd || 0), 0);
+  const tm = startedAt[t.id];  // only the visitor's own runs get a stopwatch
+  if (tm && tm.end == null && (t.status === "done" || t.status === "failed")) tm.end = (performance.now() - tm.t0) / 1000;
+  const live = tm ? tm.end ?? (performance.now() - tm.t0) / 1000 : null;
+  const head = el("div", "", "run-head");
+  head.append(el("h2", `#${t.id} ${t.title || ""}`),
+    el("span", [live != null ? `${live.toFixed(1)}s` : null, `${calls.length} AI call${calls.length === 1 ? "" : "s"}`,
+      `$${cost.toFixed(4)}`].filter(Boolean).join(" · "), "sum"));
+  const req = el("p", "“" + t.text + "”", "muted");
+  $("run").replaceChildren(head, req, list);
+  $("run").hidden = false;
+}
 
 async function refresh() {
   const tickets = await (await fetch("/api/desk/tickets")).json();
@@ -38,37 +180,39 @@ async function refresh() {
     col.append(el("h3", label));
     tickets.filter(t => t.status === k).forEach(t => {
       const b = el("button", `#${t.id} ${t.title || t.text}`, "secondary tk");
-      b.onclick = () => { open = t.id; showDetail(); };
+      b.onclick = () => { openTicket(t.id); scrollTo({ top: 0, behavior: "smooth" }); };
       col.append(b);
     });
     return col;
   }));
-  if (open) showDetail();
+  showRun();
 }
 
-async function showDetail() {
-  const t = await (await fetch("/api/desk/tickets/" + open)).json();
-  const d = $("detail");
-  d.hidden = false;
-  d.replaceChildren(el("h2", `#${t.id} ${t.title || ""}`),
-    el("p", `${t.status} · agent: ${t.agent || "-"} · priority: ${t.priority || "-"} · via ${t.source}`, "muted"),
-    ...(t.status === "waiting_approval" ? [el("p", "Waiting for a human: approve it in the Approvals page.", "muted")] : []),
-    ...(t.answer ? [el("p", t.answer)] : []), ...(t.error ? [el("p", "Error: " + t.error)] : []));
-  t.events.forEach(e => {
-    const row = el("div", "", "ev");
-    row.append(el("strong", e.kind + " "), el("span", e.created_at, "muted"), el("pre", e.detail));
-    d.append(row);
-  });
+function openTicket(id) { open = id; sessionStorage.setItem("desk.open", id); showRun(); }
+
+async function submit() {
+  const text = $("text").value.trim();
+  if (!text) return $("text").focus();
+  $("go").disabled = true;
+  try {
+    const r = await fetch("/api/desk/requests", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, source: "web" }) });
+    const body = await r.json();
+    if (!r.ok) return alert(body.detail || "Could not send that");
+    startedAt[body.ticket_id] = { t0: performance.now() };
+    $("text").value = "";
+    openTicket(body.ticket_id);
+  } finally { $("go").disabled = false; }
 }
 
-$("form").onsubmit = async e => {
-  e.preventDefault();
-  const r = await fetch("/api/desk/requests", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: $("text").value, source: "web" }) });
-  if (r.ok) { $("text").value = ""; refresh(); }
-};
+$("form").onsubmit = e => { e.preventDefault(); submit(); };
+$("text").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(); };
+fetch("/api/llm/stats").then(r => r.json()).then(s => {
+  $("engine").textContent = s.provider === "mock" ? "Offline mode: canned answers, no AI key set" : `Live AI · ${s.model.split("/").pop()}`;
+  if (s.provider === "mock") document.querySelector(".live-dot").style.background = "var(--faint)";
+});
 refresh();
-setInterval(refresh, 2000);
+setInterval(refresh, 1000);
 </script>
 </body>
 </html>

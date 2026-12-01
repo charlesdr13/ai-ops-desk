@@ -1,3 +1,5 @@
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -5,12 +7,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from opsdesk import llm
 from opsdesk.config import settings
-from opsdesk.db import migrate
+from opsdesk.db import connect, migrate, now
 from opsdesk.registry import load_modules
 
 WEB = Path(__file__).parent / "web"
 MAX_DEMO_BODY = 1_000_000
+DEMO_WRITES, DEMO_WINDOW_S = 30, 600  # per client IP, so one visitor cannot spend the day's AI budget
+DEMO_IPS_KEPT = 10_000
 
 
 def create_app() -> FastAPI:
@@ -20,6 +25,26 @@ def create_app() -> FastAPI:
         yield
 
     app = FastAPI(title="AI ops desk", lifespan=lifespan)
+    # shortcut: in-memory, so it is per process and resets on restart; fine for one replica, use redis past that
+    hits: dict[str, deque] = defaultdict(deque)
+
+    @app.middleware("http")
+    async def demo_rate_limit(request: Request, call_next):
+        if settings.PUBLIC_DEMO and request.method in ("POST", "PUT", "PATCH"):
+            # behind the Cloudflare tunnel the socket address is the tunnel, so trust Cloudflare's header
+            ip = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+            # shortcut: a caller that reaches the app without Cloudflare can fake this header; the daily dollar cap is the hard bound
+            t = time.monotonic()
+            if len(hits) > DEMO_IPS_KEPT:  # faked addresses must not grow memory forever; drop only idle visitors
+                for k in [k for k, v in hits.items() if not v or t - v[-1] > DEMO_WINDOW_S]:
+                    del hits[k]
+            q = hits[ip]
+            while q and t - q[0] > DEMO_WINDOW_S:
+                q.popleft()
+            if len(q) >= DEMO_WRITES:
+                return JSONResponse({"detail": "public demo: too many requests from you, try again in a few minutes"}, 429)
+            q.append(t)
+        return await call_next(request)
 
     @app.middleware("http")
     async def demo_body_limit(request: Request, call_next):
@@ -39,6 +64,18 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health():
         return {"ok": True}
+
+    @app.get("/api/llm/stats")
+    def llm_stats():
+        rows = connect().execute(
+            "SELECT ok, tokens_in, tokens_out, latency_ms, cost_usd FROM llm_calls"
+            " WHERE provider != 'mock' AND created_at LIKE ?", (now()[:10] + "%",)).fetchall()
+        ms = sorted(r["latency_ms"] for r in rows if r["ok"] and r["latency_ms"] is not None)
+        # cost and tokens count failed tries too: they were billed, and the cap counts them
+        return {"provider": settings.LLM_PROVIDER, "model": llm.model_name(), "calls_today": sum(r["ok"] for r in rows),
+                "tokens_today": sum((r["tokens_in"] or 0) + (r["tokens_out"] or 0) for r in rows),
+                "cost_today_usd": round(sum(r["cost_usd"] or 0 for r in rows), 6),
+                "p50_latency_ms": ms[len(ms) // 2] if ms else None, "daily_cap_usd": settings.LLM_DAILY_USD_CAP}
 
     @app.get("/api/modules")
     def modules():

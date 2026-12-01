@@ -3,10 +3,13 @@ import os
 
 _DEFAULTS = {
     "OPSDESK_DB": "opsdesk.db",
-    "LLM_PROVIDER": "mock",  # mock | openrouter
+    "LLM_PROVIDER": "mock",  # mock | openrouter | opengateway
     "OPENROUTER_API_KEY": "",
     "OPENROUTER_MODEL": "openai/gpt-4o-mini",
+    "OPENGATEWAY_API_KEY": "",
+    "OPENGATEWAY_MODEL": "deepseek/deepseek-v4.1-flash-ultrafast",
     "LLM_DAILY_CALL_CAP": 500,
+    "LLM_DAILY_USD_CAP": 0.50,
     "SMTP_HOST": "",
     "SMTP_PORT": 587,
     "SMTP_USER": "",
