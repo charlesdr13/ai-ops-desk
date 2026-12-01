@@ -1,0 +1,268 @@
+"""Ops desk: a router picks an agent per request, the agent works through tools, writes wait for approval."""
+import json
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from opsdesk import jobs, llm, outbox, tools
+from opsdesk.config import settings
+from opsdesk.db import connect, now
+
+NAV = {"title": "Desk", "page": "desk.html"}
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS tickets (
+    id INTEGER PRIMARY KEY, text TEXT NOT NULL, source TEXT, title TEXT, agent TEXT, priority TEXT,
+    status TEXT NOT NULL DEFAULT 'queued',  -- queued | working | waiting_approval | done | failed
+    answer TEXT, error TEXT, created_at TEXT, updated_at TEXT);
+CREATE TABLE IF NOT EXISTS ticket_events (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL, kind TEXT, detail TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS desk_notes (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER, text TEXT NOT NULL, created_at TEXT);
+"""
+MAX_STEPS = 4
+CHECK_S = 3  # seconds between approval checks; grows while the action stays pending
+
+AGENTS = {
+    "ops": "You run internal operations: notes, logs, bookkeeping.",
+    "copy": "You write short marketing and customer copy.",
+    "research": "You research a question and report what you find.",
+    "support": "You answer customer problems politely.",
+}
+
+
+class Route(BaseModel):
+    agent: str  # ops | copy | research | support
+    title: str
+    priority: str  # low | normal | high
+    reason: str
+
+
+class Call(BaseModel):
+    name: str
+    args: dict = {}
+
+
+class Step(BaseModel):
+    thought: str
+    tool_calls: list[Call] = []
+    final: str = ""
+
+
+# --- tools ---
+
+class SearchParams(BaseModel):
+    query: str
+    limit: int = 5
+
+
+class NoteParams(BaseModel):
+    text: str
+    ticket_id: int | None = None
+
+
+@tools.tool("desk.search_tickets", "Search desk tickets by words in the request or title.", SearchParams)
+def search_tickets(p: SearchParams) -> dict:
+    like = f"%{p.query}%"
+    rows = connect().execute(
+        "SELECT id, title, status FROM tickets WHERE text LIKE ? OR title LIKE ? ORDER BY id DESC LIMIT ?",
+        (like, like, p.limit),
+    ).fetchall()
+    return {"tickets": [dict(r) for r in rows]}
+
+
+def _undo_note(result: dict):
+    connect().execute("DELETE FROM desk_notes WHERE id=?", (result["note_id"],))
+
+
+@tools.tool("desk.create_note", "Save a note, optionally on a ticket.", NoteParams, write=True, undo=_undo_note)
+def create_note(p: NoteParams) -> dict:
+    cur = connect().execute(
+        "INSERT INTO desk_notes (ticket_id, text, created_at) VALUES (?,?,?)", (p.ticket_id, p.text, now())
+    )
+    return {"note_id": cur.lastrowid}
+
+
+# --- mock LLM: keyword rules, deterministic ---
+
+def _has(text: str, words: str) -> bool:
+    return any(w in text.lower() for w in words.split())
+
+
+def _mock_route(text: str) -> dict:
+    agent = next(
+        (a for a, w in [("support", "refund broken help issue error complaint"),
+                        ("research", "research find compare competitor"),
+                        ("copy", "write draft email headline post")] if _has(text, w)),
+        "ops",
+    )
+    return {"agent": agent, "title": text.strip()[:60], "reason": f"keywords point to the {agent} agent",
+            "priority": "high" if _has(text, "urgent asap") else "normal"}
+
+
+def _mock_step(agent: str, text: str, ctx: list) -> dict:
+    if ctx:  # a tool already answered: wrap up
+        return {"thought": "I have what I need.", "final": f"Done. {agent} agent result: {ctx[-1]}"}
+    if agent == "ops" and _has(text, "note log remember"):
+        return {"thought": "This needs a note saved.",
+                "tool_calls": [{"name": "desk.create_note", "args": {"text": text}}]}
+    if agent in ("research", "support"):
+        word = max(text.split(), key=len, default="")
+        return {"thought": f"Check past tickets about {word!r}.",
+                "tool_calls": [{"name": "desk.search_tickets", "args": {"query": word}}]}
+    return {"thought": "No tools needed.", "final": f"Handled by the {agent} agent: {text.strip()[:120]}"}
+
+
+# --- run ---
+
+def _event(tid: int, kind: str, detail) -> None:
+    connect().execute(
+        "INSERT INTO ticket_events (ticket_id, kind, detail, created_at) VALUES (?,?,?,?)",
+        (tid, kind, detail if isinstance(detail, str) else json.dumps(detail), now()),
+    )
+
+
+def _set(tid: int, **cols) -> None:
+    sets = ", ".join(f"{k}=?" for k in (*cols, "updated_at"))
+    connect().execute(f"UPDATE tickets SET {sets} WHERE id=?", (*cols.values(), now(), tid))
+
+
+def _fail(tid: int, error: str) -> None:
+    _set(tid, status="failed", error=error)
+    _event(tid, "error", error)
+
+
+def _later(seconds: int) -> str:
+    return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat(timespec="seconds")
+
+
+def _ticket(tid: int):
+    return connect().execute("SELECT * FROM tickets WHERE id=?", (tid,)).fetchone()
+
+
+@jobs.handler("desk.route")
+def route_job(payload: dict) -> None:
+    t = _ticket(payload["ticket_id"])
+    r = llm.complete_json("Pick the agent (ops, copy, research, support) for this request.", t["text"],
+                          Route, lambda: _mock_route(t["text"]), "desk.route")
+    if r.agent not in AGENTS:
+        r.agent = "ops"
+    _set(t["id"], agent=r.agent, title=r.title, priority=r.priority)
+    _event(t["id"], "route", r.model_dump())
+    jobs.enqueue("desk.run", {"ticket_id": t["id"]})
+
+
+def _run(tid: int, step: int, ctx: list) -> None:
+    t = _ticket(tid)
+    _set(tid, status="working")
+    actor = f"desk:{t['agent']}"
+    try:
+        while step < MAX_STEPS:
+            out = llm.complete_json(
+                f"{AGENTS[t['agent']]} Tools: {json.dumps(tools.list_tools())}", f"{t['text']}\nContext: {json.dumps(ctx)}",
+                Step, lambda: _mock_step(t["agent"], t["text"], ctx), "desk.step")
+            step += 1
+            _event(tid, "thought", out.thought)
+            for c in out.tool_calls:
+                _event(tid, "tool_call", c.model_dump())
+                res = tools.call_tool(c.name, c.args, actor)
+                if res["status"] == "paused":
+                    _set(tid, status="waiting_approval")
+                    _event(tid, "approval_wait", {"action_id": res["action_id"], "tool": c.name})
+                    jobs.enqueue("desk.check", {"ticket_id": tid, "action_id": res["action_id"], "step": step,
+                                                "ctx": ctx, "n": 0}, _later(CHECK_S))
+                    return
+                ctx.append(res["result"])
+                _event(tid, "tool_result", res["result"])
+            if out.final:
+                _set(tid, status="done", answer=out.final)
+                _event(tid, "final", out.final)
+                return
+        _fail(tid, f"no final answer after {MAX_STEPS} steps")
+    except Exception as e:  # the ticket records it; a job retry would repeat the same steps
+        _fail(tid, str(e))
+
+
+@jobs.handler("desk.run")
+def run_job(payload: dict) -> None:
+    _run(payload["ticket_id"], payload.get("step", 0), payload.get("ctx", []))
+
+
+@jobs.handler("desk.check")
+def check_job(payload: dict) -> None:
+    tid = payload["ticket_id"]
+    a = connect().execute("SELECT * FROM pending_actions WHERE id=?", (payload["action_id"],)).fetchone()
+    if a["status"] == "pending":
+        n = payload["n"] + 1
+        jobs.enqueue("desk.check", {**payload, "n": n}, _later(CHECK_S * min(n + 1, 20)))
+    elif a["status"] in ("approved", "rolled_back"):
+        result = json.loads(a["result"])
+        _event(tid, "tool_result", result)
+        _run(tid, payload["step"], [*payload["ctx"], result])
+    else:
+        _fail(tid, f"action {a['status']}: {a['reason'] or a['error'] or 'no reason given'}")
+
+
+# --- api ---
+
+router = APIRouter()
+
+
+class Request(BaseModel):
+    text: str
+    source: str = "web"
+
+
+def new_request(text: str, source: str) -> int:
+    cur = connect().execute(
+        "INSERT INTO tickets (text, source, title, created_at, updated_at) VALUES (?,?,?,?,?)",
+        (text, source, text.strip()[:60], now(), now()),
+    )
+    jobs.enqueue("desk.route", {"ticket_id": cur.lastrowid})
+    return cur.lastrowid
+
+
+@router.post("/requests")
+def post_request(r: Request):
+    if not r.text.strip():
+        raise HTTPException(422, "text is empty")
+    return {"ticket_id": new_request(r.text, r.source)}
+
+
+@router.get("/tickets")
+def list_tickets():
+    return [dict(r) for r in connect().execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 200")]
+
+
+@router.get("/tickets/{tid}")
+def get_ticket(tid: int):
+    t = _ticket(tid)
+    if t is None:
+        raise HTTPException(404, "no such ticket")
+    events = connect().execute("SELECT * FROM ticket_events WHERE ticket_id=? ORDER BY id", (tid,))
+    return {**dict(t), "events": [dict(e) for e in events]}
+
+
+@router.post("/telegram")
+def telegram(update: dict):
+    msg = update.get("message") or {}
+    text = (msg.get("text") or "").strip()
+    if not text:
+        return {"ok": True, "ignored": True}
+    tid = new_request(text, "telegram")
+    chat = str((msg.get("chat") or {}).get("id", ""))
+    if settings.TELEGRAM_BOT_TOKEN and chat:  # no outbound call unless configured
+        outbox.send("telegram", chat, f"Ticket #{tid}", "Got it, the desk is on it.", ref=f"ticket:{tid}")
+    return {"ok": True, "ticket_id": tid}
+
+
+def seed(conn) -> None:
+    for text, agent, answer in [
+        ("Write a short email announcing our new opening hours", "copy", "Draft ready: we now open at 8am."),
+        ("Customer says the invoice link is broken", "support", "Sent a fresh invoice link."),
+    ]:
+        cur = conn.execute(
+            "INSERT INTO tickets (text, source, title, agent, priority, status, answer, created_at, updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?)", (text, "seed", text[:60], agent, "normal", "done", answer, now(), now()))
+        conn.execute("INSERT INTO ticket_events (ticket_id, kind, detail, created_at) VALUES (?,?,?,?)",
+                     (cur.lastrowid, "final", answer, now()))

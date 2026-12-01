@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: .5rem; margin: 1rem 0; }
+    .col h3 { font-size: .85rem; margin: 0 0 .5rem; text-transform: uppercase; color: var(--muted); }
+    .tk { display: block; width: 100%; text-align: left; margin-bottom: .4rem; padding: .4rem .5rem; font-size: .9rem; }
+    .row { display: flex; gap: .5rem; }
+    .row textarea { flex: 1; }
+    .ev { border-left: 3px solid var(--line); padding: .1rem .6rem; margin: .3rem 0; }
+    .ev pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: .85rem; }
+    @media (max-width: 700px) { .board { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="page">
+  <form class="row" id="form">
+    <textarea id="text" rows="2" placeholder="Ask the desk, e.g. note that the Friday delivery moved to Monday" required></textarea>
+    <button>Send</button>
+  </form>
+  <div class="board" id="board"></div>
+  <div class="card" id="detail" hidden></div>
+</div>
+<script>
+const COLS = [["queued", "Queued"], ["working", "Working"], ["waiting_approval", "Waiting approval"], ["done", "Done"], ["failed", "Failed"]];
+const $ = id => document.getElementById(id);
+let open = null;
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? "", className: cls || "" });
+
+async function refresh() {
+  const tickets = await (await fetch("/api/desk/tickets")).json();
+  $("board").replaceChildren(...COLS.map(([k, label]) => {
+    const col = el("div", "", "card col");
+    col.append(el("h3", label));
+    tickets.filter(t => t.status === k).forEach(t => {
+      const b = el("button", `#${t.id} ${t.title || t.text}`, "secondary tk");
+      b.onclick = () => { open = t.id; showDetail(); };
+      col.append(b);
+    });
+    return col;
+  }));
+  if (open) showDetail();
+}
+
+async function showDetail() {
+  const t = await (await fetch("/api/desk/tickets/" + open)).json();
+  const d = $("detail");
+  d.hidden = false;
+  d.replaceChildren(el("h2", `#${t.id} ${t.title || ""}`),
+    el("p", `${t.status} · agent: ${t.agent || "-"} · priority: ${t.priority || "-"} · via ${t.source}`, "muted"),
+    ...(t.status === "waiting_approval" ? [el("p", "Waiting for a human: approve it in the Approvals page.", "muted")] : []),
+    ...(t.answer ? [el("p", t.answer)] : []), ...(t.error ? [el("p", "Error: " + t.error)] : []));
+  t.events.forEach(e => {
+    const row = el("div", "", "ev");
+    row.append(el("strong", e.kind + " "), el("span", e.created_at, "muted"), el("pre", e.detail));
+    d.append(row);
+  });
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const r = await fetch("/api/desk/requests", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: $("text").value, source: "web" }) });
+  if (r.ok) { $("text").value = ""; refresh(); }
+};
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>
