@@ -13,7 +13,7 @@
   /* lines */
   --line: #23252a; --line-strong: #2e3138;
   /* accent and status */
-  --accent: #6a5ae0; --accent-hover: #5e4fd6; --accent-text: #9a8ffa; --accent-soft: rgba(123, 108, 246, .14);
+  --accent: #2563eb; --accent-hover: #1f5fd6; --accent-text: #6ea0ff; --accent-soft: rgba(37, 99, 235, .16);
   --ok: #4cb782; --warn: #e2a336; --danger: #eb5757;
   /* type */
   --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

@@ -11,7 +11,7 @@ Everything lives in `opsdesk/web/style.css`. Module pages link that one file and
 | Surfaces | `--bg` `#0b0c0e`, `--panel` `#131417`, `--raised` `#1a1b1f`, `--hover` `#202227` | page, cards and sidebar, inputs and code, hover rows |
 | Text | `--text` `#e6e7ea`, `--muted` `#8a8f98`, `--faint` `#5c616a` | body, labels and secondary, placeholders |
 | Lines | `--line` `#23252a`, `--line-strong` `#2e3138` | dividers and card borders, input and button borders |
-| Accent | `--accent` `#6a5ae0` (white text 5.1:1), `--accent-hover`, `--accent-text` `#9a8ffa` (links, 5.8:1 or better on every surface), `--accent-soft` | primary buttons, links, active state, focus ring |
+| Accent | `--accent` `#2563eb` blue (white text 5.2:1), `--accent-hover`, `--accent-text` `#6ea0ff` (links, 6.2:1 or better on every surface), `--accent-soft` | primary buttons, links, active state, focus ring |
 | Status | `--ok` `#4cb782`, `--warn` `#e2a336`, `--danger` `#eb5757` | success, waiting, errors and destructive actions |
 | Type | `--font` Inter (bundled, OFL), `--mono`; sizes `--fs-xs` 11 to `--fs-xl` 20, body 13px | |
 | Space | `--s1` 4 to `--s6` 32 (4px grid); radius `--r-sm` 4, `--r` 6, `--r-lg` 8 | |

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-01T04:34:46.966Z",
+        "reason": "user asked for a Linear-style UI ('clone linear ui'); Inter is part of that look"
+      }
+    ]
+  }
+}
