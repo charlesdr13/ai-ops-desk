@@ -7,7 +7,7 @@ MODULES = [p for p in PAGES if p.name != "index.html"]
 
 
 def test_hire_url_is_defined_once():
-    hits = [p.name for p in [*PAGES, *WEB.glob("*.js")] for line in p.read_text().splitlines() if "github.com/charlesdr13" in line]
+    hits = [p.name for p in [*PAGES, *WEB.glob("*.js")] for line in p.read_text().splitlines() if "linkedin.com/in/" in line]
     assert hits == ["index.html"]
 
 
