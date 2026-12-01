@@ -1,6 +1,6 @@
 # Design system
 
-Light, boxy operator UI: a cool grey canvas, white bordered boxes with square-ish corners, one blue accent for actions and the current page.
+Light, boxy operator UI: a cool grey canvas, white bordered boxes with square-ish corners, one blue accent for actions and the current page. Small corner radii, quiet gradients on secondary buttons, uppercase table headers.
 
 Everything lives in `opsdesk/web/style.css`. Module pages link that one file and use its tokens and classes; a page's own `<style>` block is for layout only (grids, columns), never colours or type.
 
