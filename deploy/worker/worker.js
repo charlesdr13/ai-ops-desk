@@ -4,6 +4,10 @@
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.hostname.startsWith("ai-ops-desk.")) {  // old name: send visitors and shared links to the new one
+      url.hostname = url.hostname.replace("ai-ops-desk.", "devfolio.");
+      return Response.redirect(url, 302);  // shortcut: 302 so it can be undone; switch to 301 once the new name is settled
+    }
     const origin = new URL(env.ORIGIN);
     url.protocol = origin.protocol;
     url.host = origin.host;

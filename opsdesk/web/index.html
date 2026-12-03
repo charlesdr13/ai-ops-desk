@@ -43,16 +43,17 @@
 
     /* hero: FULL — STACK split apart as you scroll, like the original */
     .hero-f { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-bottom: 32px; overflow-x: clip; --p: 0; }
-    .split { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 2.5vw; font-size: clamp(140px, 24vw, 460px); line-height: .82; margin: 0; padding-left: var(--pad); }
+    .split { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 2.5vw; font-size: clamp(140px, 19vw, 400px); line-height: .82; margin: 0; padding-left: var(--pad); }
     .split .w1 { transform: translateX(calc(var(--p) * -50%)); }
     .split .w2 { transform: translateX(calc(var(--p) * 40%)); }
     .split .dash { flex: none; height: clamp(14px, 1.8vw, 30px); width: calc(6vw + var(--p) * 20vw); margin-top: -.08em; background: var(--grey); }  /* sits in the gap and stretches as the words part */
-    .dev { font-size: clamp(84px, 27vw, 520px); line-height: .82; margin: 0 0 0 var(--pad); white-space: nowrap; }
-    .split .w1, .dev { margin-left: -.04em; }  /* cancel Bebas's left side bearing so F, D and ABOUT share one edge */
-    .dev { margin-left: calc(var(--pad) - .04em); }
+    .dev { font-size: clamp(84px, 21vw, 440px); line-height: .82; margin: 0 0 0 var(--pad); white-space: nowrap; }
+    .split .w1, .dev { margin-left: -.015em; }
+    .split, .dev { font-weight: 700; -webkit-text-stroke: .01em; letter-spacing: .02em; }  /* Bebas has one weight: synthetic bold plus a stroke in the text colour, like the bold Bebas of the original */  /* cancel Bebas's left side bearing so F, D and ABOUT share one edge */
+    .dev { margin-left: calc(var(--pad) - .015em); }
     .hl { display: inline-block; transition: color .3s, text-shadow .3s, transform .3s; }
     .hl:hover { color: #ff0000; transform: scale(1.05); text-shadow: 0 0 10px rgb(255 0 0 / .8), 0 0 20px rgb(255 0 0 / .8), 0 0 30px rgb(255 0 0 / .6), 0 0 40px rgb(255 0 0 / .4); }
-    .about { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px; padding: 0 var(--pad); margin-top: 12px; }
+    .about { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; padding: 0 var(--pad); margin-top: 12px; }
     .about p { max-width: 36rem; margin: 0; }
     .about .bebas { font-size: 24px; margin-right: 6px; }  /* 24px: large text, so the grey passes 3:1 */
     .down { display: inline-flex; align-items: center; gap: 12px; font-size: 24px; }

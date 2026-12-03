@@ -4,7 +4,7 @@ A self-hosted AI operations desk for a small service business. Requests come in,
 
 Portfolio project, written from scratch. Nothing is sent anywhere by default.
 
-**Live demo:** https://ai-ops-desk.charlesdr13.workers.dev (real DeepSeek; public demo mode: nothing is really sent, data resets every 6 hours, AI spend is capped per day).
+**Live demo:** https://devfolio.charlesdr13.workers.dev (real DeepSeek; public demo mode: nothing is really sent, data resets every 6 hours, AI spend is capped per day).
 
 ## Quickstart
 
