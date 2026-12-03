@@ -3,16 +3,16 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "opsdesk" / "web"
 PAGES = sorted(WEB.glob("*.html"))
-MODULES = [p for p in PAGES if p.name != "index.html"]
+MODULES = [p for p in PAGES if p.name not in ("index.html", "app.html")]  # index.html is the portfolio, app.html the shell
 
 
-def test_hire_url_is_defined_once():
-    hits = [p.name for p in [*PAGES, *WEB.glob("*.js")] for line in p.read_text().splitlines() if "linkedin.com/in/" in line]
-    assert hits == ["index.html"]
+def test_hire_url_lives_only_in_the_portfolio_and_the_shell():
+    hits = {p.name for p in [*PAGES, *WEB.glob("*.js")] for line in p.read_text().splitlines() if "linkedin.com/in/" in line}
+    assert hits == {"index.html", "app.html"}
 
 
 def test_every_page_sets_the_theme_before_the_stylesheet():
-    for p in PAGES:
+    for p in [p for p in PAGES if p.name != "index.html"]:  # the portfolio home is always dark
         s = p.read_text()
         assert 'localStorage.getItem("opsdesk.theme")' in s, p.name
         assert s.index("opsdesk.theme") < s.index("/style.css"), p.name
@@ -20,7 +20,7 @@ def test_every_page_sets_the_theme_before_the_stylesheet():
 
 def test_module_pages_opened_alone_go_to_the_shell():
     for p in MODULES:
-        assert 'if (self === top) location.replace("/#"' in p.read_text(), p.name
+        assert 'if (self === top) location.replace("/app.html#"' in p.read_text(), p.name
 
 
 def test_no_page_hardcodes_a_colour_inline():
@@ -125,3 +125,18 @@ def test_desk_queue_shows_only_seed_and_own_tickets():
     assert 't.source === "seed" || mine.has(t.id)' in s  # the board
     assert 't.source !== "seed" && !mine.has(t.id)' in s  # a stored or clicked id is checked too
     assert 'localStorage.setItem("desk.mine"' in s
+
+
+def test_home_is_the_portfolio_with_the_live_app_inside():
+    from fastapi.testclient import TestClient
+    from opsdesk.app import create_app
+
+    c = TestClient(create_app())
+    home = c.get("/").text
+    assert 'src="/app.html"' in home  # the whole app runs in the page, same origin, so visitor privacy is unchanged
+    assert 'aria-label="Full stack developer"' in home
+    assert "linkedin.com/in/charlesadrieldelrosario" in home
+    for fact in ("Microchip Technology", "Cum laude", "SAGE_sample-code", "mailto:"):  # facts carried over from the 2024 portfolio
+        assert fact in home, fact
+    assert 'location.replace("/app.html" + location.hash)' in home  # links shared as /#gate.html still reach the module
+    assert "/api/modules" in c.get("/app.html").text  # the shell still builds its nav from the modules

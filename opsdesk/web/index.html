@@ -1,180 +1,349 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#08090b">
-  <title>AI ops desk</title>
-  <script>try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
-  <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#111111">
+  <title>Charles Del Rosario · Developer folio</title>
+  <meta name="description" content="Charles Adriel Del Rosario, full stack developer in Mandaluyong City, Philippines. Builds AI agents and the automations around them. Try a live one on this page.">
+  <script>
+    if (/^#\w+\.html$/.test(location.hash)) location.replace("/app.html" + location.hash);  // links shared before the app moved off "/"
+    document.documentElement.className = "js";  // the home page is always dark: it is the portfolio, not the app
+  </script>
+  <link rel="preload" href="/fonts/BebasNeue-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/OpenSauceSans-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6.5' fill='%23f0803c'/%3E%3Cg fill='%231c0c02' stroke='%231c0c02' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath fill='none' d='M8.5 12h2.5c2 0 2-4.5 4.5-4.5M11 12c2 0 2 4.5 4.5 4.5M11 12h4.5'/%3E%3Ccircle cx='7' cy='12' r='2' stroke='none'/%3E%3Ccircle cx='17' cy='7.5' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='12' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='16.5' r='1.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6.5' fill='%23fb2c36'/%3E%3Cg fill='%231a0203' stroke='%231a0203' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath fill='none' d='M8.5 12h2.5c2 0 2-4.5 4.5-4.5M11 12c2 0 2 4.5 4.5 4.5M11 12h4.5'/%3E%3Ccircle cx='7' cy='12' r='2' stroke='none'/%3E%3Ccircle cx='17' cy='7.5' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='12' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='16.5' r='1.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+    /* the portfolio's own world (CharlesDevFolio2.0): #111 canvas, red-500, #6B6B6B grey, Bebas Neue over Open Sauce */
+    /* the folio grey, body ink and the red glow are the portfolio's own colours (DESIGN.md: Portfolio home); the rest are tokens */
+    :root { --red: var(--accent); --grey: #6b6b6b; --ink: #9ca3af; --rule: var(--line); --pad: clamp(20px, 3vw, 48px); }
+    body.folio { background: var(--canvas); color: var(--ink); font-size: 18px; line-height: 1.6; overflow-x: clip; }
+    .folio b { color: var(--heading); font-weight: 700; }
+    .folio a { color: inherit; text-decoration: none; }
+    .folio :focus-visible { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 2px; }
+    #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .wrap { position: relative; z-index: 1; }
+    .bebas { font-family: var(--display); font-weight: 400; letter-spacing: 0; color: var(--grey); }
+    .tag { font-weight: 700; font-size: clamp(19px, .7vw + 14px, 26px); line-height: 1; margin: 0; letter-spacing: 0; color: var(--red); }
+    .tag span { color: var(--grey); }
+
+    /* header */
+    .top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; padding: 20px var(--pad) 0; }
+    .top .grow { flex: 1; }
+    .social { display: flex; gap: 14px; align-items: center; }
+    .social a { color: var(--grey); display: grid; place-items: center; width: 40px; height: 40px; transition: color .3s, transform .2s; }
+    .social a:hover { color: var(--red); transform: scale(1.12); }
+    .social svg { width: 26px; height: 26px; fill: currentColor; }
+    .contact { position: relative; display: grid; place-items: center; width: 180px; height: 62px; color: var(--red) !important; font-weight: 700; font-size: 20px; transition: transform .2s; }
+    .contact svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .contact span { position: relative; }
+    .contact:hover { transform: scale(1.08); }
+    .contact:hover path { fill: var(--accent-soft); }
+
+    /* hero: FULL — STACK split apart as you scroll, like the original */
+    .hero-f { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-bottom: 32px; overflow-x: clip; --p: 0; }
+    .split { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 4vw; font-size: clamp(140px, 22vw, 350px); line-height: .82; margin: 0; padding-left: var(--pad); }
+    .split .w1 { transform: translateX(calc(var(--p) * -50%)); }
+    .split .w2 { transform: translateX(calc(var(--p) * 40%)); }
+    .split .dash { flex: none; height: clamp(14px, 1.8vw, 30px); width: calc(10vw + var(--p) * 20vw); margin-top: -.08em; background: var(--grey); }  /* sits in the gap and stretches as the words part */
+    .dev { font-size: clamp(84px, 20vw, 320px); line-height: .82; margin: 0 0 0 var(--pad); white-space: nowrap; }
+    .split .w1, .dev { margin-left: -.04em; }  /* cancel Bebas's left side bearing so F, D and ABOUT share one edge */
+    .dev { margin-left: calc(var(--pad) - .04em); }
+    .hl { display: inline-block; transition: color .3s, text-shadow .3s, transform .3s; }
+    .hl:hover { color: #ff0000; transform: scale(1.05); text-shadow: 0 0 10px rgb(255 0 0 / .8), 0 0 20px rgb(255 0 0 / .8), 0 0 30px rgb(255 0 0 / .6), 0 0 40px rgb(255 0 0 / .4); }
+    .about { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px; padding: 0 var(--pad); margin-top: 12px; }
+    .about p { max-width: 32em; margin: 0; font-size: clamp(18px, .6vw + 14px, 24px); }
+    .about .bebas { font-size: clamp(24px, 1vw + 16px, 32px); margin-right: 6px; }  /* 24px: large text, so the grey passes 3:1 */
+    .down { display: inline-flex; align-items: center; gap: 12px; font-size: clamp(24px, 1vw + 16px, 32px); }
+    .down svg { color: #ff0000; animation: bob 1.5s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(10px); } }
+
+    /* work */
+    .work { padding: 96px var(--pad) 64px; }
+    .big { font-size: clamp(110px, 20vw, 300px); line-height: .85; margin: 0 0 0 -.03em; white-space: nowrap; }
+    .lead { max-width: 42rem; margin: 8px 0 0; }
+    .demo-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; margin-top: 88px; }
+    .demo-head h3 { font-size: clamp(64px, 8vw, 110px); line-height: .9; margin: 10px 0 0; }
+    .demo-head p { max-width: 30rem; margin: 12px 0 0; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+    .links a { color: var(--red); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 16px; text-underline-offset: 5px; }
+    .links a:hover { text-decoration: underline; }
+    .live-frame { margin-top: 28px; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--canvas); }
+    .live-frame iframe { display: block; width: 100%; height: min(880px, 90svh); border: 0; background: var(--canvas); }  /* the app is a full-height shell: it scrolls inside, the frame stays put */
+    .cases { margin-top: 112px; border-top: 1px solid var(--rule); }
+    .case { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 56px; padding: 48px 0; border-bottom: 1px solid var(--rule); }
+    .case h3 { font-size: clamp(52px, 5vw, 76px); line-height: .92; margin: 0; transition: color .3s; }
+    .case:hover h3 { color: var(--red); }
+    .when { color: var(--red); font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 0; }
+    .case p { margin: 0; max-width: 42rem; }
+    .case ul { list-style: none; margin: 20px 0 0; padding: 0; }
+    .case li { display: flex; gap: 12px; margin-top: 8px; }
+    .case li::before { content: ""; flex: none; width: 16px; height: 2px; margin-top: .8em; background: var(--red); }
+    .stack { font-size: 14px; color: var(--faint); margin-top: 20px !important; }
+    .also-h { font-size: clamp(76px, 11vw, 160px); margin-top: 112px; }
+    .also { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; margin: 24px 0 0; }
+    .also dt { color: var(--heading); font-weight: 700; }
+    .also dd { margin: 8px 0 0; font-size: 17px; max-width: 36rem; }
+    .sec-h { font-size: clamp(76px, 11vw, 160px); line-height: .85; margin: 112px 0 0 -.03em; white-space: nowrap; }
+    .sec-h + .cases { margin-top: 24px; }
+    .case .links { margin-top: 20px; }
+    .skills dd { color: var(--ink); }
+    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; margin-top: 128px; padding-top: 32px; border-top: 1px solid var(--rule); }
+
+    .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }
+    .js .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .split { flex-direction: column; align-items: flex-start; gap: 0; padding-left: var(--pad); font-size: clamp(120px, 40vw, 220px); }
+      .split .dash { width: calc(10rem + var(--p) * 10rem); margin: 4px 0 12px 30vw; }
+      .split .w1, .split .w2 { transform: none; }
+      .case, .also { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .split .w1, .split .w2 { transform: none !important; }
+      .down svg { animation: none; }
+      .js .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
 </head>
-<body class="shell-body">
-<a class="skip" href="#main" id="skip">Skip to page</a>
-<div class="shell">
-  <aside class="side">
-    <div class="brand">
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5"/><path d="M8.5 12h2.5c2 0 2-4.5 4.5-4.5M11 12c2 0 2 4.5 4.5 4.5M11 12h4.5"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="7.5" r="1.5"/><circle cx="17" cy="12" r="1.5"/><circle cx="17" cy="16.5" r="1.5"/></svg>
-      <h1>AI ops desk</h1>
-      <span>Charles builds chatbots, AI agents and automations like this one.</span>
-    </div>
-    <nav id="nav" aria-label="Modules"></nav>
-    <div class="side-foot">
-      <div class="status">
-        <div class="usage" id="usage"></div>
-        <p class="demo-note">Demo data · resets every 6 hours · nothing really goes out</p>
+<body class="folio">
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <p class="tag">CHARLES<br><span>DEL ROSARIO</span></p>
+    <p class="tag"><span>DEVELOPER<br>FOLIO</span> 2026</p>
+    <span class="grow"></span>
+    <nav class="social" aria-label="Elsewhere">
+      <a href="https://github.com/charlesdr13" target="_blank" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg></a>
+      <a href="https://www.linkedin.com/in/charlesadrieldelrosario/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
+      <a href="https://www.facebook.com/c.addy.dr" target="_blank" rel="noopener" aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8h-3v4h3v12h5v-12h3.642l.358-4h-4v-1.667c0-.955.192-1.333 1.115-1.333h2.885v-5h-3.808c-3.596 0-5.192 1.583-5.192 4.615v3.385z"/></svg></a>
+      <a href="https://medium.com/@charlesadriel.delrosario" target="_blank" rel="noopener" aria-label="Medium"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.846 6.887c.03-.295-.083-.586-.303-.784l-2.24-2.7v-.403h6.958l5.378 11.795 4.728-11.795h6.633v.403l-1.916 1.837c-.165.126-.247.333-.213.538v13.498c-.034.204.048.411.213.537l1.871 1.837v.403h-9.412v-.403l1.939-1.882c.19-.19.19-.246.19-.537v-10.91l-5.389 13.688h-.728l-6.275-13.688v9.174c-.052.385.076.774.347 1.052l2.521 3.058v.404h-7.148v-.404l2.521-3.058c.27-.279.39-.67.325-1.052v-10.608z"/></svg></a>
+      <a href="https://stackoverflow.com/users/28139486/charles-adriel-del-rosario" target="_blank" rel="noopener" aria-label="Stack Overflow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21h-10v-2h10v2zm6-11.665l-1.621-9.335-1.993.346 1.62 9.335 1.994-.346zm-5.964 6.937l-9.746-.975-.186 2.016 9.755.879.177-1.92zm.538-2.587l-9.276-2.608-.526 1.954 9.306 2.5.496-1.846zm1.204-2.413l-8.297-4.864-1.029 1.743 8.298 4.865 1.028-1.744zm1.866-1.467l-5.339-7.829-1.672 1.14 5.339 7.829 1.672-1.14zm-2.644 4.195v8h-12v-8h-2v10h16v-10h-2z"/></svg></a>
+    </nav>
+    <a class="contact" href="https://www.linkedin.com/in/charlesadrieldelrosario/" target="_blank" rel="noopener"><svg viewBox="0 0 160 60" aria-hidden="true"><path d="M30 9 L130 9 L155 30 L130 50 L30 50 L5 30 Z" fill="transparent" stroke="currentColor" stroke-width="1.5"/></svg><span>CONTACT</span></a>
+  </header>
+
+  <main>
+    <section class="hero-f" id="hero">
+      <h1 class="bebas split" aria-label="Full stack developer">
+        <span class="w1" aria-hidden="true"><span class="hl">F</span><span class="hl">U</span><span class="hl">L</span><span class="hl">L</span></span>
+        <span class="dash" aria-hidden="true"></span>
+        <span class="w2" aria-hidden="true"><span class="hl">S</span><span class="hl">T</span><span class="hl">A</span><span class="hl">C</span><span class="hl">K</span></span>
+      </h1>
+      <p class="bebas dev" aria-hidden="true"><span class="hl">D</span><span class="hl">E</span><span class="hl">V</span><span class="hl">E</span><span class="hl">L</span><span class="hl">O</span><span class="hl">P</span><span class="hl">E</span><span class="hl">R</span></p>
+      <div class="about">
+        <p><span class="bebas">ABOUT</span> I'm a developer based in Mandaluyong City, Philippines, specializing in building interactive digital experiences on the web and with AI, collaborating with brands and industry leaders.</p>
+        <a class="down bebas" href="#work">Scroll Down <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></a>
       </div>
-      <div class="side-actions">
-        <a class="hire" data-hire target="_blank" rel="noopener"><span>Hire me<span class="long"> to build yours</span></span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <button type="button" class="icon-btn" id="theme" aria-pressed="false" aria-label="Light theme" title="Switch theme">
-          <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg>
-          <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        </button>
+    </section>
+
+    <section class="work" id="work" aria-labelledby="work-h">
+      <h2 class="bebas big" id="work-h" aria-label="Work"><span class="hl" aria-hidden="true">W</span><span class="hl" aria-hidden="true">O</span><span class="hl" aria-hidden="true">R</span><span class="hl" aria-hidden="true">K</span></h2>
+      <p class="lead">For the last year I built the systems that run an outbound sales agency. That work was for employers and clients, so names are left out and the code is private. Every number below comes from the project's own records.</p>
+
+      <div class="demo-head reveal">
+        <div>
+          <p class="tag">LIVE DEMO, RIGHT HERE</p>
+          <h3 class="bebas">AI OPS DESK</h3>
+          <p>The whole app, running on a live AI model, not a recording. Start on the Desk: describe a problem in your business, and it picks the right agent, drafts something you could use today, and waits for you to approve it. Every other page is one click away in its menu.</p>
+        </div>
+        <div class="links">
+          <a href="/app.html">Open it full screen</a>
+          <a href="https://github.com/charlesdr13/ai-ops-desk" target="_blank" rel="noopener">Read the code</a>
+        </div>
       </div>
-    </div>
-  </aside>
-  <div class="content">
-    <main class="main" id="main"></main>
-  </div>
+      <div class="live-frame reveal"><iframe src="/app.html" title="AI ops desk, the full app, live" loading="lazy"></iframe></div>
+
+      <div class="cases">
+        <article class="case reveal">
+          <div><h3 class="bebas">AI that drafts replies to cold emails</h3><p class="when">10 months · Jan to Nov 2026</p></div>
+          <div>
+            <p>Every reply to an outbound agency's cold emails is read by AI. It decides whether to answer it, skip it (an out-of-office, a hard no) or pass it to a person, then drafts the answer. A person approves each draft before it goes out.</p>
+            <ul>
+              <li><span>Sorting accuracy went from <b>89.5% to 95.7%</b>, measured on 258 replies checked by hand.</span></li>
+              <li><span>Costs about <b>$1 per 1,000 replies</b>.</span></li>
+              <li><span>Feeds a shared reply inbox the team uses across <b>37 client accounts</b>.</span></li>
+            </ul>
+            <p class="stack">Python, Trigger.dev, Gemini and Claude, Next.js, Postgres</p>
+          </div>
+        </article>
+        <article class="case reveal">
+          <div><h3 class="bebas">An AI back office that works out of Slack</h3><p class="when">7 months · live since Apr 2026</p></div>
+          <div>
+            <p>A team of AI staff for the agency's founders and ops team. One AI chief of staff takes requests from Slack, Telegram or the task board and hands each one to the right department, from campaign health checks to copywriting, code changes and spend tracking.</p>
+            <ul>
+              <li><span><b>1</b> chief of staff and <b>5</b> department leads, each with its own crew.</span></li>
+              <li><span>About <b>20 services</b> running on one rented server.</span></li>
+            </ul>
+            <p class="stack">TypeScript, Postgres, Docker, Slack and Telegram bots</p>
+          </div>
+        </article>
+        <article class="case reveal">
+          <div><h3 class="bebas">Ops dashboard with a client portal</h3><p class="when">12 months · live since Dec 2025</p></div>
+          <div>
+            <p>The agency's daily control room: sending inboxes, domains, campaigns, deliverability, invoices and an AI reply assistant. Clients get a read-only portal with their own replies, meetings and pipeline.</p>
+            <ul>
+              <li><span><b>110</b> pages and <b>38</b> scheduled background jobs.</span></li>
+              <li><span>One page alone tracks <b>7,643 mailboxes</b>.</span></li>
+            </ul>
+            <p class="stack">Next.js, TypeScript, Supabase, Trigger.dev</p>
+          </div>
+        </article>
+        <article class="case reveal">
+          <div><h3 class="bebas">A shared memory for AI agents</h3><p class="when">7 months · live since May 2026</p></div>
+          <div>
+            <p>Before an AI agent writes for a client, it asks this memory what has already worked for that client. Each client's knowledge sits in its own walled-off section.</p>
+            <ul>
+              <li><span><b>7 clients</b> live, with <b>5,865</b> linked records.</span></li>
+              <li><span>In a blind test with three judges, emails written with the memory scored higher for <b>2 of 3 clients</b>.</span></li>
+            </ul>
+            <p class="stack">Postgres with pgvector, TypeScript, MCP</p>
+          </div>
+        </article>
+      </div>
+
+      <h2 class="bebas big also-h" aria-label="Also built">ALSO BUILT</h2>
+      <dl class="also reveal">
+        <div><dt>LinkedIn engagement tracker</dt><dd>Watches chosen people's posts, scores everyone who likes or comments as hot, warm or cold, and sends the hot ones to sales. It replaced a paid subscription and has scored 62,094 people.</dd></div>
+        <div><dt>One door to every tool for AI agents</dt><dd>Lets AI agents use more than 20 business tools through a single connection. Reading is open; every change waits for a person to approve it.</dd></div>
+        <div><dt>Lead research spreadsheet</dt><dd>A desktop app where each column is an AI prompt or a web lookup, so a list of companies fills itself in. Runs on Windows, Mac and Linux.</dd></div>
+        <div><dt>Server status in plain words</dt><dd>One page that tells non-technical managers whether anything is broken and whether the latest update landed, without opening a terminal.</dd></div>
+      </dl>
+
+      <h2 class="bebas sec-h" aria-label="Experience">EXPERIENCE</h2>
+      <div class="cases">
+        <article class="case reveal">
+          <div><h3 class="bebas">AI and full stack developer</h3><p class="when">Dec 2025 to now · an outbound sales agency</p></div>
+          <div>
+            <p>I build and run the systems behind the agency: the AI that drafts replies to its cold emails, its ops dashboard and client portal, and a team of AI agents that works out of Slack. The details are under Work above.</p>
+            <p class="stack">Python, TypeScript, Next.js, Postgres, Trigger.dev, Docker</p>
+          </div>
+        </article>
+        <article class="case reveal">
+          <div><h3 class="bebas">Test engineer intern</h3><p class="when">Aug to Oct 2023 · Microchip Technology · 16-bit microcontrollers</p></div>
+          <div>
+            <ul>
+              <li><span>Wrote and debugged test scripts and sequences (all-zeros and randomized) using the chips' test modes.</span></li>
+              <li><span>Ran microcontroller tests with those programs to collect data.</span></li>
+              <li><span>Analyzed the data and presented it to management.</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <h2 class="bebas sec-h" aria-label="Research">RESEARCH</h2>
+      <div class="cases">
+        <article class="case reveal">
+          <div><h3 class="bebas">Sage: a portable fertilizer advisor</h3><p class="when">College research · published in IEEE</p></div>
+          <div>
+            <p>A portable device that tells a farmer which fertilizer to use and how much, from crop and soil data, using a CatBoost model. We designed it as the first device to recommend both the fertilizer source and the rate.</p>
+            <ul><li><span>I presented it at the <b>International Conference on Informatics and Computational Sciences 2024</b>.</span></li></ul>
+            <div class="links"><a href="https://github.com/charlesdr13/SAGE_sample-code" target="_blank" rel="noopener">See the code sample</a></div>
+          </div>
+        </article>
+        <article class="case reveal">
+          <div><h3 class="bebas">SASSy: a security system that listens</h3><p class="when">College research</p></div>
+          <div>
+            <p>Cameras see little in the dark, so this device listens instead. A convolutional neural network recognises sounds of trouble and sends a message alert.</p>
+            <div class="links"><a href="https://github.com/charlesdr13/SASSy_sample-code" target="_blank" rel="noopener">See the code sample</a></div>
+          </div>
+        </article>
+      </div>
+
+      <h2 class="bebas sec-h" aria-label="Education">EDUCATION</h2>
+      <div class="cases">
+        <article class="case reveal">
+          <div><h3 class="bebas">BS Electronics Engineering</h3><p class="when">Polytechnic University of the Philippines · Sto. Tomas</p></div>
+          <div>
+            <p><b>Cum laude, rank 2.</b></p>
+            <ul>
+              <li><span>Quizzers' chairman, Organization of Electronics Engineering Students.</span></li>
+              <li><span>Accreditation Service Awardee.</span></li>
+              <li><span>Research on the Sage fertilizer device, published in IEEE.</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <h2 class="bebas sec-h" aria-label="Awards">AWARDS</h2>
+      <dl class="also reveal">
+        <div><dt>PUP Hackathon "UtHack ang Puhunan": national finalist</dt><dd>One of the 10 finalists in a national hackathon.</dd></div>
+        <div><dt>Author at ICICS 2024</dt><dd>Wrote and presented research on a machine learning device for farming at the International Conference on Informatics and Computational Sciences.</dd></div>
+      </dl>
+
+      <h2 class="bebas sec-h" aria-label="Skills">SKILLS</h2>
+      <dl class="also skills reveal">
+        <div><dt>AI and machine learning</dt><dd>Python, PyTorch, TensorFlow and Keras, CatBoost, and AI agents on Claude, Gemini and DeepSeek.</dd></div>
+        <div><dt>Web and apps</dt><dd>TypeScript, JavaScript, React, Next.js, Node.js, FastAPI, HTML, CSS and Sass.</dd></div>
+        <div><dt>Data and infrastructure</dt><dd>Postgres with pgvector, Supabase, SQL, Docker, Trigger.dev and Cloudflare Workers.</dd></div>
+        <div><dt>Hardware and embedded</dt><dd>C++, microcontroller testing, and sensor devices that run machine learning on the device.</dd></div>
+      </dl>
+
+      <footer class="foot">
+        <p class="tag">CHARLES<br><span>DEL ROSARIO</span></p>
+        <div class="links"><a href="mailto:charlesadriel.delrosario@gmail.com">Email me</a><a href="https://www.linkedin.com/in/charlesadrieldelrosario/" target="_blank" rel="noopener">Hire me on LinkedIn</a><a href="https://github.com/charlesdr13" target="_blank" rel="noopener">GitHub</a></div>
+      </footer>
+    </section>
+  </main>
 </div>
-<script src="/fmt.js"></script>
 <script>
-const nav = document.getElementById("nav"), main = document.getElementById("main");
-const HIRE = "https://www.linkedin.com/in/charlesadrieldelrosario/";  // the one hire link: every a[data-hire] in the shell and the module pages gets it
-const fillHire = doc => doc.querySelectorAll("a[data-hire]").forEach(a => a.href = HIRE);
-const themeBtn = document.getElementById("theme");
-let frame = null;  // the module page on show; a page being swapped out is already fading
-const docs = () => [document, frame?.contentDocument].filter(d => d?.documentElement);  // a page mid-load has no root yet
-function theme(t) {  // the shell and the module page in the iframe share one theme
-  themeBtn.setAttribute("aria-pressed", t === "light");
-  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#eef0f3" : "#08090b";
-  docs().forEach(d => d.documentElement.dataset.theme = t);
-}
-themeBtn.onclick = () => {
-  const t = themeBtn.getAttribute("aria-pressed") === "true" ? "dark" : "light";
-  try { localStorage.setItem("opsdesk.theme", t); } catch {}  // module pages read this key before they paint
-  theme(t);  // instant on purpose: a full-screen cross-fade dropped frames at 4x CPU throttle
-};
-const slide = Object.assign(document.createElement("span"), { className: "slide set" });  // the one indicator that glides to the active link
-slide.setAttribute("aria-hidden", "true");
-nav.append(slide);
-const place = glide => {
-  const a = nav.querySelector("a.active");
-  if (!a) return;
-  if (!glide) slide.classList.add("set");
-  const r = { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight };  // read all, then write
-  for (const k in r) slide.style.setProperty("--" + k, r[k] + "px");
-  if (!glide) { void slide.offsetWidth; slide.classList.remove("set"); }
-};
-addEventListener("resize", () => place(false));
-document.fonts.ready.then(() => place(false));  // the web font changes link widths
-const fades = () => {  // the narrow nav scrolls sideways: fade the edge that has more tabs behind it
-  const more = nav.scrollWidth - nav.clientWidth;
-  nav.style.setProperty("--fl", nav.scrollLeft > 2 ? "28px" : "0px");
-  nav.style.setProperty("--fr", nav.scrollLeft < more - 2 ? "28px" : "0px");
-};
-nav.addEventListener("scroll", fades, { passive: true });
-addEventListener("resize", fades);
-fillHire(document);
-theme(document.documentElement.dataset.theme || "dark");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function show(mods) {
-  const cur = mods.find(m => m.page === location.hash.slice(1)) || mods[0];
-  nav.querySelectorAll("a").forEach(a => {
-    const on = a.hash === "#" + cur.page;
-    a.classList.toggle("active", on);
-    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-  });
-  nav.querySelector(".active")?.scrollIntoView({ block: "nearest", inline: "center" });  // the narrow layout scrolls the nav sideways
-  fades();
-  place(!!frame);
-  document.title = cur.title + " · AI ops desk";
-  // iframe: each module page keeps its own scripts and styles
-  if (frame?.getAttribute("src") !== "/" + cur.page) {
-    const old = frame;  // fade the old page out, then the new one in once it has loaded: the canvas shows between, so no flash
-    if (old) { old.classList.remove("in"); setTimeout(() => old.remove(), 140); }
-    const f = frame = document.createElement("iframe");
-    f.src = "/" + cur.page;
-    f.title = cur.title;
-    f.onload = () => { fillHire(f.contentDocument); theme(document.documentElement.dataset.theme || "dark"); requestAnimationFrame(() => f.classList.add("in")); };
-    main.append(f);
-  }
+// red particle field (the original's tsparticles setup, by hand): drift, twinkle, link up near the pointer
+(() => {
+  const c = document.getElementById("field"), g = c.getContext("2d"), red = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  let w, h, dpr, dots = [], mx = -1e4, my = -1e4;
+  const size = () => {
+    dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight;
+    c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.min(300, Math.round(w * h / 3300));  // ~300 on a laptop, fewer on a phone
+    dots = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, a: Math.random() * Math.PI * 2,
+      r: 1 + Math.random(), o: .1 + Math.random() * .9, t: Math.random() * 6.28 }));
+  };
+  const draw = () => {
+    g.clearRect(0, 0, w, h);
+    const near = [];
+    for (const d of dots) {
+      if (!still) {
+        d.x = (d.x + Math.cos(d.a) * .75 + w) % w; d.y = (d.y + Math.sin(d.a) * .75 + h) % h; d.t += .02;
+      }
+      g.globalAlpha = still ? d.o * .6 : .1 + .9 * (.5 + .5 * Math.sin(d.t)) * d.o;
+      g.fillStyle = red; g.beginPath(); g.arc(d.x, d.y, d.r, 0, 6.283); g.fill();
+      if ((d.x - mx) ** 2 + (d.y - my) ** 2 < 250 * 250) near.push(d);
+    }
+    g.strokeStyle = red; g.lineWidth = 1; g.globalAlpha = .5;
+    g.beginPath();
+    for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+      const a = near[i], b = near[j];
+      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < 80 * 80) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
+    }
+    g.stroke(); g.globalAlpha = 1;
+    if (!still) requestAnimationFrame(draw);
+  };
+  addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; if (still) draw(); }, { passive: true });
+  addEventListener("resize", () => { size(); if (still) draw(); });
+  size(); draw();
+})();
+
+// FULL — STACK slides apart over the first screen of scroll
+const hero = document.getElementById("hero");
+if (!still) {
+  let queued = false;
+  addEventListener("scroll", () => {
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      const p = Math.min(1, scrollY / innerHeight);
+      hero.style.setProperty("--p", (1 - (1 - p) ** 3).toFixed(4));  // ease out, like the spring in the original
+      queued = false;
+    });
+  }, { passive: true });
 }
 
-document.getElementById("skip").onclick = e => { e.preventDefault(); frame?.focus(); };  // not the hash: it would fire hashchange
-const box = document.getElementById("usage");
-let ui = null;  // the usage readout's nodes are built once: a poll writes only the text that changed, and that text ticks
-const put = (el, v) => {
-  if (el.textContent === v) return;
-  const first = !el.textContent;
-  el.textContent = v;
-  if (!first) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); }
-};
-function readout() {  // same rows live and offline: nothing moves when the mode is known, and no empty box
-  const el = (tag, c, text = "") => Object.assign(document.createElement(tag), { className: c, textContent: text });
-  const row = (k, v) => { const r = el("span", "kv"); r.append(el("span", "k", k), v); return r; };
-  ui = { head: el("strong", "head"), sub: el("span", "u sub"), calls: el("span", "u calls"), cost: el("span", "u cost"), lat: el("span", "u lat") };
-  ui.sub.translate = false;
-  box.replaceChildren(ui.head, ui.sub, row("Calls today", ui.calls), row("Spend today", ui.cost), row("Typical reply", ui.lat));
-}
-async function usage() {
-  try {
-    const s = await (await fetch("/api/llm/stats")).json(), off = s.provider === "mock";
-    if (!ui) readout();
-    box.classList.toggle("off", off);
-    put(ui.head, off ? "Offline mode" : "Live model");
-    put(ui.sub, off ? "Canned answers, no AI key set" : s.model.split("/").pop());
-    put(ui.calls, String(s.calls_today));
-    put(ui.cost, `${fmt.cost(s.cost_today_usd)} / ${fmt.money(s.daily_cap_usd)}`);
-    put(ui.lat, s.p50_latency_ms ? fmt.secs(s.p50_latency_ms) : "-");
-  } catch {}  // the stats strip is decoration; the app works without it
-}
-usage();
-setInterval(usage, 5000);
+// sections rise in once
+const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); } }), { rootMargin: "0px 0px -80px 0px" });
+document.querySelectorAll(".reveal").forEach(el => seen.observe(el));
 
-// one drawn set: 16px grid, 1.5 stroke, round ends, like the theme and hire icons
-const ICONS = {
-  "desk.html": '<path d="M2 9.5h3.25l1 1.75h3.5l1-1.75H14M2 9.5l1.6-5.25a1 1 0 0 1 1-.75h6.8a1 1 0 0 1 1 .75L14 9.5v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
-  "docs_bot.html": '<path d="M3 2.75h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L4.5 13.5v-2.75H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zM5 6h6M5 8.25h3.5"/>',
-  "enrich.html": '<ellipse cx="8" cy="3.75" rx="5" ry="1.75"/><path d="M3 3.75v8.5c0 .97 2.24 1.75 5 1.75s5-.78 5-1.75v-8.5M3 8c0 .97 2.24 1.75 5 1.75S13 8.97 13 8"/>',
-  "followups.html": '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>',
-  "gate.html": '<path d="M8 1.75 13 3.5v4c0 3.1-2.05 5.45-5 6.75-2.95-1.3-5-3.65-5-6.75v-4zM5.75 8l1.6 1.6 2.9-3.1"/>',
-  "replies.html": '<rect x="2" y="3.25" width="12" height="9.5" rx="1"/><path d="m2.5 4 5.5 4.5L13.5 4"/>',
-  "reports.html": '<path d="M2.5 13.5h11M4.75 11V8M8 11V4M11.25 11V6.5"/>',
-  default: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/>',
-};
-const waiting = Object.assign(document.createElement("span"), { className: "count", hidden: true });
-async function count() {  // actions waiting for a human; in the public demo, only this visitor's and the samples'
-  try {
-    const n = (await (await fetch("/api/gate/pending")).json()).length;
-    if (waiting.dataset.n === String(n)) return;
-    waiting.dataset.n = n; waiting.hidden = !n;
-    waiting.innerHTML = `${n}<span class="sr-only"> waiting</span>`;
-    place(false);  // the narrow nav sizes links to their content
-  } catch {}
-}
-
-fetch("/api/modules").then(r => r.json()).then(mods => {
-  if (!mods.length) {
-    main.innerHTML = '<div class="empty"><h2>No modules installed</h2>' +
-      '<p class="muted">Add a package under <code>opsdesk/modules/</code> and restart. It will show up here.</p></div>';
-    return;
-  }
-  mods.forEach(m => {
-    const a = document.createElement("a"), label = document.createElement("span");
-    a.href = "#" + m.page;
-    label.textContent = m.title;
-    a.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${ICONS[m.page] || ICONS.default}</svg>`;
-    a.append(label);
-    if (m.page === "gate.html") { a.append(waiting); setInterval(count, 5000); count(); }
-    nav.append(a);
-  });
-  addEventListener("hashchange", () => show(mods));
-  show(mods);
-}).catch(() => { main.innerHTML = '<div class="empty"><h2>Cannot reach the API</h2><p class="muted">The server did not answer. It may be restarting.</p><button type="button" onclick="location.reload()">Try again</button></div>'; });
 </script>
 </body>
 </html>

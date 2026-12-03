@@ -25,14 +25,14 @@ Public demo with no login. Data resets every 6 hours, nothing is really sent, AI
 ## Capabilities and Constraints
 
 - Modules (all must keep working): AI desk (router, agents, approval gate), reply inbox with AI drafts, lead enrichment, docs chatbot, follow-up sequences, daily reports, approvals.
-- Plain static HTML/CSS/vanilla JS served by FastAPI; no build step, no new dependencies. index.html is a shell that loads module pages in an iframe.
+- Plain static HTML/CSS/vanilla JS served by FastAPI; no build step, no new dependencies. app.html is a shell that loads module pages in an iframe; index.html is Charles's portfolio home with the Desk embedded live.
 - Live usage strip from `GET /api/llm/stats` (model, calls, cost today, cap).
 - The hire link is one value, used everywhere.
 - Open: real booking/profile URL for the hire link (Charles to provide; placeholder github.com/charlesdr13 until then).
 
 ## Brand Commitments
 
-Personal portfolio of Charles (github.com/charlesdr13). No employer or client names anywhere in the repo. Bundled font Figtree (OFL) exists but is not a commitment.
+Personal portfolio of Charles (github.com/charlesdr13). No employer or client names anywhere in the repo. Bundled fonts Open Sauce Sans and Bebas Neue (OFL) match his CharlesDevFolio2.0 site; the home page is that portfolio.
 
 Standing preference (Charles, 2026-12-01): a modern, polished product dashboard, not a metaphor world. Craft bar: Linear. Dark by default with a light theme switch.
 
