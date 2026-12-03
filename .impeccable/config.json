@@ -8,7 +8,16 @@
         "rule": "overused-font",
         "value": "geist mono",
         "createdAt": "2026-12-01T17:05:42.295Z",
-        "reason": "assistant decision: Geist Mono is the monospace for numerals and tabular data only (cost, tokens, ms); the UI face is Figtree, so it does not set the product's personality"
+        "reason": "assistant decision: Geist Mono is the monospace for numerals and tabular data only (cost, tokens, ms); the UI face is Open Sauce Sans, so it does not set the product's personality"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "opsdesk/web/index.html"
+        ],
+        "createdAt": "2026-12-03T11:33:22.040Z",
+        "reason": "letter hover glow is carried over verbatim from Charles's own CharlesDevFolio2.0 .hover-highlight; the brief is to carry his design over"
       }
     ]
   }

@@ -47,7 +47,7 @@ Calls retry on network errors, 429/5xx, empty replies and invalid JSON. Each one
 5. `outbox.py`: the only way to send a message; it logs, and delivers only if configured.
 6. `app.py`: FastAPI. Every package in `opsdesk/modules/` is auto-discovered: its `router` is mounted at `/api/<module>` and its `NAV` entry appears in the UI.
 7. A module package exposes `router`, `NAV`, `SCHEMA`, optionally `seed(conn)` and `tick()`; its page lives in `opsdesk/web/<name>.html`.
-8. `web/index.html` is a plain shell: nav built from `/api/modules`, one page per module.
+8. `web/app.html` is a plain shell (`web/index.html` is Charles's portfolio home, with the Desk running inside it): nav built from `/api/modules`, one page per module.
 9. `cli.py`: `serve`, `worker`, `migrate`, `seed`, `tick` (for cron-style schedulers).
 10. Docker: one image, `entrypoint.sh` starts the worker and the server.
 

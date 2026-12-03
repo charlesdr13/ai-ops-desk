@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>AI ops desk</title>
+  <script>try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+  <link rel="preload" href="/fonts/OpenSauceSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6.5' fill='%23fb2c36'/%3E%3Cg fill='%231a0203' stroke='%231a0203' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath fill='none' d='M8.5 12h2.5c2 0 2-4.5 4.5-4.5M11 12c2 0 2 4.5 4.5 4.5M11 12h4.5'/%3E%3Ccircle cx='7' cy='12' r='2' stroke='none'/%3E%3Ccircle cx='17' cy='7.5' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='12' r='1.5' stroke='none'/%3E%3Ccircle cx='17' cy='16.5' r='1.5' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body class="shell-body">
+<a class="skip" href="#main" id="skip">Skip to page</a>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5"/><path d="M8.5 12h2.5c2 0 2-4.5 4.5-4.5M11 12c2 0 2 4.5 4.5 4.5M11 12h4.5"/><circle cx="7" cy="12" r="2"/><circle cx="17" cy="7.5" r="1.5"/><circle cx="17" cy="12" r="1.5"/><circle cx="17" cy="16.5" r="1.5"/></svg>
+      <h1>AI ops desk</h1>
+      <span>Charles builds chatbots, AI agents and automations like this one.</span>
+    </div>
+    <nav id="nav" aria-label="Modules"></nav>
+    <div class="side-foot">
+      <div class="status">
+        <div class="usage" id="usage"></div>
+        <p class="demo-note">Demo data · resets every 6 hours · nothing really goes out</p>
+      </div>
+      <div class="side-actions">
+        <a class="hire" data-hire target="_blank" rel="noopener"><span>Hire me<span class="long"> to build yours</span></span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <button type="button" class="icon-btn" id="theme" aria-pressed="false" aria-label="Light theme" title="Switch theme">
+          <svg class="sun" viewBox="0 0 16 16" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></g></svg>
+          <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.6A5.5 5.5 0 0 1 6.4 2.5a5.5 5.5 0 1 0 7.1 7.1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div class="content">
+    <main class="main" id="main"></main>
+  </div>
+</div>
+<script src="/fmt.js"></script>
+<script>
+const nav = document.getElementById("nav"), main = document.getElementById("main");
+const HIRE = "https://www.linkedin.com/in/charlesadrieldelrosario/";  // the one hire link: every a[data-hire] in the shell and the module pages gets it
+const fillHire = doc => doc.querySelectorAll("a[data-hire]").forEach(a => a.href = HIRE);
+const themeBtn = document.getElementById("theme");
+let frame = null;  // the module page on show; a page being swapped out is already fading
+const docs = () => [document, frame?.contentDocument].filter(d => d?.documentElement);  // a page mid-load has no root yet
+function theme(t) {  // the shell and the module page in the iframe share one theme
+  themeBtn.setAttribute("aria-pressed", t === "light");
+  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#eeeeee" : "#0b0b0b";
+  docs().forEach(d => d.documentElement.dataset.theme = t);
+}
+themeBtn.onclick = () => {
+  const t = themeBtn.getAttribute("aria-pressed") === "true" ? "dark" : "light";
+  try { localStorage.setItem("opsdesk.theme", t); } catch {}  // module pages read this key before they paint
+  theme(t);  // instant on purpose: a full-screen cross-fade dropped frames at 4x CPU throttle
+};
+const slide = Object.assign(document.createElement("span"), { className: "slide set" });  // the one indicator that glides to the active link
+slide.setAttribute("aria-hidden", "true");
+nav.append(slide);
+const place = glide => {
+  const a = nav.querySelector("a.active");
+  if (!a) return;
+  if (!glide) slide.classList.add("set");
+  const r = { x: a.offsetLeft, y: a.offsetTop, w: a.offsetWidth, h: a.offsetHeight };  // read all, then write
+  for (const k in r) slide.style.setProperty("--" + k, r[k] + "px");
+  if (!glide) { void slide.offsetWidth; slide.classList.remove("set"); }
+};
+addEventListener("resize", () => place(false));
+document.fonts.ready.then(() => place(false));  // the web font changes link widths
+const fades = () => {  // the narrow nav scrolls sideways: fade the edge that has more tabs behind it
+  const more = nav.scrollWidth - nav.clientWidth;
+  nav.style.setProperty("--fl", nav.scrollLeft > 2 ? "28px" : "0px");
+  nav.style.setProperty("--fr", nav.scrollLeft < more - 2 ? "28px" : "0px");
+};
+nav.addEventListener("scroll", fades, { passive: true });
+addEventListener("resize", fades);
+fillHire(document);
+theme(document.documentElement.dataset.theme || "dark");
+
+function show(mods) {
+  const cur = mods.find(m => m.page === location.hash.slice(1)) || mods[0];
+  nav.querySelectorAll("a").forEach(a => {
+    const on = a.hash === "#" + cur.page;
+    a.classList.toggle("active", on);
+    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+  const act = nav.querySelector(".active");  // the narrow layout scrolls the nav sideways; scrollBy, not scrollIntoView, which would also scroll the home page this app is embedded in
+  if (act) nav.scrollBy({ left: act.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - act.offsetWidth) / 2 });
+  fades();
+  place(!!frame);
+  document.title = cur.title + " · AI ops desk";
+  // iframe: each module page keeps its own scripts and styles
+  if (frame?.getAttribute("src") !== "/" + cur.page) {
+    const old = frame;  // fade the old page out, then the new one in once it has loaded: the canvas shows between, so no flash
+    if (old) { old.classList.remove("in"); setTimeout(() => old.remove(), 140); }
+    const f = frame = document.createElement("iframe");
+    f.src = "/" + cur.page;
+    f.title = cur.title;
+    f.onload = () => { fillHire(f.contentDocument); theme(document.documentElement.dataset.theme || "dark"); requestAnimationFrame(() => f.classList.add("in")); };
+    main.append(f);
+  }
+}
+
+document.getElementById("skip").onclick = e => { e.preventDefault(); frame?.focus(); };  // not the hash: it would fire hashchange
+const box = document.getElementById("usage");
+let ui = null;  // the usage readout's nodes are built once: a poll writes only the text that changed, and that text ticks
+const put = (el, v) => {
+  if (el.textContent === v) return;
+  const first = !el.textContent;
+  el.textContent = v;
+  if (!first) { el.classList.remove("tick"); void el.offsetWidth; el.classList.add("tick"); }
+};
+function readout() {  // same rows live and offline: nothing moves when the mode is known, and no empty box
+  const el = (tag, c, text = "") => Object.assign(document.createElement(tag), { className: c, textContent: text });
+  const row = (k, v) => { const r = el("span", "kv"); r.append(el("span", "k", k), v); return r; };
+  ui = { head: el("strong", "head"), sub: el("span", "u sub"), calls: el("span", "u calls"), cost: el("span", "u cost"), lat: el("span", "u lat") };
+  ui.sub.translate = false;
+  box.replaceChildren(ui.head, ui.sub, row("Calls today", ui.calls), row("Spend today", ui.cost), row("Typical reply", ui.lat));
+}
+async function usage() {
+  try {
+    const s = await (await fetch("/api/llm/stats")).json(), off = s.provider === "mock";
+    if (!ui) readout();
+    box.classList.toggle("off", off);
+    put(ui.head, off ? "Offline mode" : "Live model");
+    put(ui.sub, off ? "Canned answers, no AI key set" : s.model.split("/").pop());
+    put(ui.calls, String(s.calls_today));
+    put(ui.cost, `${fmt.cost(s.cost_today_usd)} / ${fmt.money(s.daily_cap_usd)}`);
+    put(ui.lat, s.p50_latency_ms ? fmt.secs(s.p50_latency_ms) : "-");
+  } catch {}  // the stats strip is decoration; the app works without it
+}
+usage();
+setInterval(usage, 5000);
+
+// one drawn set: 16px grid, 1.5 stroke, round ends, like the theme and hire icons
+const ICONS = {
+  "desk.html": '<path d="M2 9.5h3.25l1 1.75h3.5l1-1.75H14M2 9.5l1.6-5.25a1 1 0 0 1 1-.75h6.8a1 1 0 0 1 1 .75L14 9.5v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>',
+  "docs_bot.html": '<path d="M3 2.75h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7.5L4.5 13.5v-2.75H3a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1zM5 6h6M5 8.25h3.5"/>',
+  "enrich.html": '<ellipse cx="8" cy="3.75" rx="5" ry="1.75"/><path d="M3 3.75v8.5c0 .97 2.24 1.75 5 1.75s5-.78 5-1.75v-8.5M3 8c0 .97 2.24 1.75 5 1.75S13 8.97 13 8"/>',
+  "followups.html": '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>',
+  "gate.html": '<path d="M8 1.75 13 3.5v4c0 3.1-2.05 5.45-5 6.75-2.95-1.3-5-3.65-5-6.75v-4zM5.75 8l1.6 1.6 2.9-3.1"/>',
+  "replies.html": '<rect x="2" y="3.25" width="12" height="9.5" rx="1"/><path d="m2.5 4 5.5 4.5L13.5 4"/>',
+  "reports.html": '<path d="M2.5 13.5h11M4.75 11V8M8 11V4M11.25 11V6.5"/>',
+  default: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/>',
+};
+const waiting = Object.assign(document.createElement("span"), { className: "count", hidden: true });
+async function count() {  // actions waiting for a human; in the public demo, only this visitor's and the samples'
+  try {
+    const n = (await (await fetch("/api/gate/pending")).json()).length;
+    if (waiting.dataset.n === String(n)) return;
+    waiting.dataset.n = n; waiting.hidden = !n;
+    waiting.innerHTML = `${n}<span class="sr-only"> waiting</span>`;
+    place(false);  // the narrow nav sizes links to their content
+  } catch {}
+}
+
+fetch("/api/modules").then(r => r.json()).then(mods => {
+  if (!mods.length) {
+    main.innerHTML = '<div class="empty"><h2>No modules installed</h2>' +
+      '<p class="muted">Add a package under <code>opsdesk/modules/</code> and restart. It will show up here.</p></div>';
+    return;
+  }
+  mods.forEach(m => {
+    const a = document.createElement("a"), label = document.createElement("span");
+    a.href = "#" + m.page;
+    label.textContent = m.title;
+    a.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${ICONS[m.page] || ICONS.default}</svg>`;
+    a.append(label);
+    if (m.page === "gate.html") { a.append(waiting); setInterval(count, 5000); count(); }
+    nav.append(a);
+  });
+  addEventListener("hashchange", () => show(mods));
+  show(mods);
+}).catch(() => { main.innerHTML = '<div class="empty"><h2>Cannot reach the API</h2><p class="muted">The server did not answer. It may be restarting.</p><button type="button" onclick="location.reload()">Try again</button></div>'; });
+</script>
+</body>
+</html>

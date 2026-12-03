@@ -297,4 +297,4 @@ def test_modules_endpoint_lists_discovered_module(tmp_path, monkeypatch):
     assert client.get("/api/health").json() == {"ok": True}
     migrate()
     assert rows("SELECT name FROM sqlite_master WHERE name='zz_things'")
-    assert "AI ops desk" in client.get("/").text
+    assert "AI ops desk" in client.get("/app.html").text
