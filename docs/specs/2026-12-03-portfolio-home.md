@@ -30,3 +30,7 @@ Grill waived: no money, auth, migration or destructive change; 5 requirements.
 - [x] **R5** tests — `uv run pytest -q`: 139 passed; new `test_home_is_the_portfolio_with_the_live_app_inside`.
 
 review: 4 proven (old /#page links, title sizes off-token, literals in the home style block, frame could not shrink) and fixed; 2 dropped (no `/#page` links or parent.location anywhere; no 100vh on the Desk path, so no resize loop); contrast finding already fixed (ABOUT and Scroll Down at 24px count as large text).
+
+## Run outcome — 2026-12-03
+
+Shipped: PR #11 and #12 merged, deployed main-4e82d01, live run on workers.dev reached Done (DeepSeek, 2 AI calls)
