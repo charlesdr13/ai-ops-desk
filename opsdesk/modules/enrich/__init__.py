@@ -18,7 +18,7 @@ from opsdesk.db import connect, now
 from opsdesk.llm import complete_json
 from opsdesk.tools import tool
 
-NAV = {"title": "Enrichment", "page": "enrich.html"}
+NAV = {"title": "Lead research", "page": "enrich.html"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS enrich_batches (
     id INTEGER PRIMARY KEY, name TEXT, icp TEXT, created_at TEXT, owner TEXT);
@@ -105,7 +105,7 @@ def _mock(name: str, text: str, icp: str) -> dict:
         "summary": text[:200] or "No readable page content.",
         "services": [w for ws in INDUSTRIES.values() for w in ws if w in low][:4],
         "fit_score": score,
-        "fit_reason": f"Matches ICP terms: {', '.join(hits)}" if hits else "No ICP terms found on the page.",
+        "fit_reason": f"Matches your ideal customer: {', '.join(hits)}" if hits else "Nothing on the page matches your ideal customer.",
     }
 
 
@@ -116,8 +116,8 @@ def enrich(domain: str, company: str, icp: str) -> dict:
     title = re.search(r"(?is)<title[^>]*>(.*?)</title>", page)
     name = company or (html.unescape(title.group(1)).split("|")[0].split(" - ")[0].strip() if title else domain)
     out = complete_json(
-        "Extract company facts from the website text and score fit against the ICP (0-100).",
-        f"Domain: {domain}\nKnown name: {name}\nICP: {icp}\n\nWebsite text:\n{text}",
+        "Extract company facts from the website text and score fit against the ideal customer (0-100). Write fit_reason in plain words for a small-business owner; say \"your ideal customer\", never \"ICP\".",
+        f"Domain: {domain}\nKnown name: {name}\nIdeal customer: {icp}\n\nWebsite text:\n{text}",
         Enrichment, lambda: _mock(name, text, icp), "enrich.row",
     )
     return {**out.model_dump(), "fit_score": max(0, min(100, out.fit_score)),
@@ -264,15 +264,15 @@ DEMO = [  # fictional
 
 
 def seed(conn) -> None:
-    if conn.execute("SELECT 1 FROM enrich_batches WHERE name='Demo batch'").fetchone():
+    if conn.execute("SELECT 1 FROM enrich_batches WHERE name IN ('Demo batch', 'Sample lead list')").fetchone():  # old name: a database seeded before the rename
         return
     bid = conn.execute("INSERT INTO enrich_batches (name, icp, created_at) VALUES (?,?,?)",
-                       ("Demo batch", "software and logistics companies that need workflow automation", now())).lastrowid
+                       ("Sample lead list", "software and logistics companies that need workflow automation", now())).lastrowid
     for domain, name, industry, mx, services, score in DEMO:
         conn.execute(
             "INSERT INTO enrich_rows (batch_id, domain, company, status, attempts, fetch_status, mail_provider,"
             " company_name, industry, summary, services, fit_score, fit_reason, updated_at)"
             " VALUES (?,?,?,'done',1,200,?,?,?,?,?,?,?,?)",
             (bid, domain, name, mx, name, industry, f"{name} is a fictional {industry} company.",
-             json.dumps(services), score, f"Demo score {score} against the ICP.", now()),
+             json.dumps(services), score, f"Scores {score} out of 100 for the ideal customer above.", now()),
         )

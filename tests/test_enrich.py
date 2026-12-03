@@ -100,6 +100,13 @@ def test_seed_and_lookup_tool(client):
     assert tools.call_tool("enrich.lookup", {"domain": "nope.example"}, "agent")["result"] == {"found": False}
 
 
+def test_seed_keeps_one_sample_list_after_rename(client):
+    enrich.seed(connect())
+    connect().execute("UPDATE enrich_batches SET name='Demo batch'")  # a database seeded before the rename
+    enrich.seed(connect())
+    assert [b["name"] for b in client.get("/api/enrich/batches").json()] == ["Demo batch"]
+
+
 def test_export_leaves_empty_cells_empty():
     b = connect().execute("INSERT INTO enrich_batches (name) VALUES ('x')").lastrowid
     connect().execute("INSERT INTO enrich_rows (batch_id, domain) VALUES (?, 'a.example')", (b,))

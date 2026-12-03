@@ -11,7 +11,16 @@
   <style>
     .stack > * + * { margin-top: var(--s4); }
     .stack > .page-head + * { margin-top: 0; }
-    #seqs { min-height: 88px; }
+    #seqs { min-height: 270px; margin: 0; padding: 0; list-style: none; }  /* three messages, so loading does not push the sections below */
+    #seqs li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--line); }
+    #seqs li:last-child { border-bottom: 0; }
+    #seqs .when b { display: block; color: var(--heading); font-weight: var(--w-medium); }
+    #seqs .when span { color: var(--muted); font-size: var(--fs-sm); }
+    #seqs .say { padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--raised); color: var(--heading); max-width: 60ch; }
+    #seqs .say b { display: block; font-weight: var(--w-medium); }
+    #seqs .say p { margin: var(--s1) 0 0; }
+    #seqs .ai { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-sm); }
+    @media (max-width: 720px) { #seqs li { grid-template-columns: minmax(0, 1fr); gap: var(--s1); } }
     #enr, #qs { min-height: 132px; }  /* a header and two rows, so loading does not push later sections down */
     @media (max-width: 720px) { #enr { min-height: 120px; } #enr td { white-space: nowrap; } }  /* a row stays one line on a phone; the table scrolls sideways */
     #qf { align-items: flex-end; }
@@ -22,15 +31,16 @@
 <body>
 <main class="page stack">
   <header class="page-head">
-    <div><h1>Follow-ups</h1><p>Email and SMS sequences that chase quiet contacts. A quote viewed and not accepted gets enrolled on its own.</p></div>
+    <div><h1>Follow-ups</h1><p>When a customer opens your quote but does not say yes, this sends them friendly reminders by email and text, and stops as soon as they answer.</p>
+      <p class="for"><b>Who it's for:</b> service businesses that send quotes, like cleaners, contractors and agencies.</p></div>
   </header>
-  <section class="card"><h2>Sequences</h2><div id="seqs" class="scroll" tabindex="0" aria-label="Sequences"></div></section>
-  <section class="card"><h2>Enrolled contacts</h2><div id="enr" class="scroll" tabindex="0" aria-label="Enrolled contacts"></div></section>
+  <section class="card"><h2>What the customer gets</h2><p class="muted" id="seqfor">Reminders start on their own when a quote has been opened but not accepted for 7 days.</p><ol id="seqs" aria-label="Reminder messages"></ol></section>
+  <section class="card"><h2>Customers getting reminders now</h2><div id="enr" class="scroll" tabindex="0" aria-label="Customers getting reminders now"></div></section>
   <section class="card">
-    <h2>Quotes</h2>
-    <p class="muted">A quote viewed and not accepted after 7 days: the next tick enrolls it.</p>
+    <h2>Your quotes</h2>
+    <p class="muted">Add a quote marked Viewed to try it: once it has gone 7 days without a yes, its reminders start here.</p>
     <form id="qf" class="row">
-      <label class="label">Ref <input name="ref" placeholder="Q-1042…" required size="8" autocomplete="off" spellcheck="false"></label>
+      <label class="label">Quote # <input name="ref" placeholder="Q-1042…" required size="8" autocomplete="off" spellcheck="false"></label>
       <label class="label">Name <input name="name" placeholder="Jane Doe…" required autocomplete="off"></label>
       <label class="label">Email <input name="email" type="email" placeholder="name@company.com…" autocomplete="off" spellcheck="false"></label>
       <label class="label">Phone <input name="phone" type="tel" placeholder="+1 555 0100…" size="12" autocomplete="off"></label>
@@ -54,12 +64,17 @@ const api = p => fetch("/api/followups/" + p).then(r => r.json());
 
 async function load() {
   const [seqs, enr, qs] = await Promise.all([api("sequences"), api("enrollments"), api("quotes")]);
-  fmt.patch(document.getElementById("seqs"), table(["Sequence", "Trigger", "Steps"], seqs.map(s =>
-    [s.id, esc(s.name), esc(fmt.label(s.trigger)), s.steps.map(x => `Day ${x.day_offset} ${esc(fmt.label(x.channel))}`).join(", ")]), "No sequences yet."));
-  fmt.patch(document.getElementById("enr"), table(["Contact", "Sequence", "Status", "Next step", "Due"], enr.map(e =>
+  // the real messages, filled in for the first customer getting them, so a visitor reads what is sent instead of a schedule
+  const who = enr[0]?.name || "Maren Oyelaran", fill = t => t.replaceAll("{name}", () => who);
+  document.getElementById("seqfor").textContent = `Reminders start on their own when a quote has been opened but not accepted for 7 days. Here is what ${who} gets:`;
+  fmt.patch(document.getElementById("seqs"), seqs.flatMap(s => s.steps).map(x =>
+    `<li data-k="${x.id}"><div class="when"><b>${x.day_offset ? `Day ${x.day_offset}` : "Right away"}</b><span>${x.channel === "sms" ? "Text message" : "Email"}</span></div>` +
+    `<div><div class="say">${x.subject ? `<b>${esc(fill(x.subject))}</b>` : ""}<p>${esc(fill(x.template))}</p></div>` +
+    (x.personalize ? '<p class="ai">AI rewrites this one for each customer.</p>' : "") + "</div></li>").join("") || '<li data-k="none" class="muted">No reminders set up yet.</li>');
+  fmt.patch(document.getElementById("enr"), table(["Customer", "Reminder plan", "Status", "Next reminder", "When"], enr.map(e =>
     [e.id, esc(e.name), esc(e.sequence), fmt.pill(e.status) + (e.stop_reason ? ` <span class="muted">${esc(fmt.label(e.stop_reason))}</span>` : ""),
-     esc(e.next_channel ? fmt.label(e.next_channel) : "-"), `<span class="nowrap">${esc(fmt.when(e.next_due))}</span>`]), "No enrolled contacts yet."));
-  fmt.patch(document.getElementById("qs"), table(["Ref", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
+     esc(e.next_channel ? (e.next_channel === "sms" ? "Text message" : fmt.label(e.next_channel)) : "-"), `<span class="nowrap">${esc(fmt.when(e.next_due))}</span>`]), "No one is getting reminders right now."));
+  fmt.patch(document.getElementById("qs"), table(["Quote #", "Name", "Status", "Viewed", "Amount"], qs.map(q =>
     [q.ref, esc(q.ref), esc(q.name), fmt.pill(q.status), `<span class="nowrap">${esc(fmt.when(q.viewed_at))}</span>`, `<span class="nowrap">${esc(fmt.money(q.amount))}</span>`]), "No quotes yet.", [4]));
 }
 

@@ -1,3 +1,4 @@
+import pathlib
 from datetime import UTC, datetime
 
 import pytest
@@ -47,6 +48,14 @@ def test_paused_write_resumes_after_approve(client):
     assert t["status"] == "done" and "Done." in t["answer"]
     assert connect().execute("SELECT COUNT(*) FROM desk_notes").fetchone()[0] == 1
     assert kinds(tid) == ["route", "thought", "tool_call", "approval_wait", "tool_result", "thought", "final"]
+
+
+def test_approvals_sample_request_reaches_approval(client):
+    sample = (pathlib.Path(__file__).parent.parent / "opsdesk/web/gate.js").read_text().split('const SAMPLE = "')[1].split('"')[0]
+    tid = client.post("/api/desk/requests", json={"text": sample}).json()["ticket_id"]
+    jobs.run_pending()
+    assert ticket(tid)["status"] == "waiting_approval"
+    assert connect().execute("SELECT tool FROM pending_actions").fetchone()["tool"] == "desk.create_note"
 
 
 def test_check_requeues_while_pending(client):

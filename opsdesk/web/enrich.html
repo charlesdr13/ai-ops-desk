@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Enrichment</title>
+  <title>Lead research</title>
   <script>if (self === top) location.replace("/#" + location.pathname.slice(1));  // opened on its own: show it inside the shell (nav, live usage, hire link)
   try { if (localStorage.getItem("opsdesk.theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
   <link rel="preload" href="/fonts/Figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <style>
     #detail > h3 { margin-top: var(--s6); } #rerun { margin-bottom: var(--s3); }
+    #up { margin-top: var(--s6); }
     #up .label input, #up .label textarea { display: block; margin-top: var(--s1); }
     #up textarea { width: 100%; }
     #up .row { align-items: flex-start; }
@@ -23,21 +24,23 @@
 <body>
 <main class="page">
   <header class="page-head">
-    <div><h1>Lead enrichment</h1><p>Upload a CSV of company domains. AI adds the company, industry, mail provider and a fit score for your ideal customer.</p></div>
+    <div><h1>Lead research</h1><p>Give it a list of company websites. AI looks each one up and fills in what the company does, its industry, its email provider and how well it matches the customers you want.</p>
+      <p class="for"><b>Who it's for:</b> sales teams deciding which leads are worth a call.</p></div>
   </header>
-  <form class="card" id="up">
-    <div class="row"><label class="label">CSV file<input type="file" name="file" accept=".csv" required></label>
-      <label class="label">Batch name (optional)<input name="name" autocomplete="off" placeholder="e.g. March leads…"></label></div>
-    <div class="row"><label class="label wide">Ideal customer profile<textarea name="icp" rows="2" placeholder="What a good fit looks like…"></textarea></label></div>
-    <div class="row"><button>Upload CSV</button></div>
-    <p class="muted">CSV with a <code>domain</code> column and an optional <code>company</code> column.</p>
+  <h2>Lead lists</h2>
+  <div class="scroll" tabindex="0" aria-label="Lead lists"><table id="batches"></table></div>
+  <p id="rerr" class="error" role="alert"></p>
+  <div id="detail"></div>
+  <form class="card" id="up" hidden>
+    <h2>Score your own list</h2>
+    <div class="row"><label class="label">Spreadsheet (.csv)<input type="file" name="file" accept=".csv" required></label>
+      <label class="label">List name (optional)<input name="name" autocomplete="off" placeholder="e.g. March leads…"></label></div>
+    <div class="row"><label class="label wide">Your ideal customer<textarea name="icp" rows="2" placeholder="e.g. software companies with 10 to 50 staff…"></textarea></label></div>
+    <div class="row"><button>Score this list</button></div>
+    <p class="muted">One company website per row, in a column named <code>domain</code>. A <code>company</code> column is optional.</p>
     <p id="ok" class="muted" role="status"></p>
     <p id="err" class="error" role="alert"></p>
   </form>
-  <h2>Batches</h2>
-  <div class="scroll" tabindex="0" aria-label="Batches"><table id="batches"></table></div>
-  <p id="rerr" class="error" role="alert"></p>
-  <div id="detail"></div>
 </main>
 <script src="/fmt.js"></script>
 <script>
@@ -51,11 +54,11 @@ async function loadBatches() {
   if (!cur && bs.length) cur = bs[0].id;
   // keyed rows: the 3s poll rewrites only the cells whose numbers moved, and a new batch enters
   fmt.patch($("batches"),
-    "<thead><tr><th>Batch</th><th class=\"num\">Progress</th><th class=\"num\">Failed</th><th>Export</th></tr></thead><tbody>" + (bs.length ? bs.map(b =>
+    "<thead><tr><th>List</th><th class=\"num\">Looked up</th><th class=\"num\">Failed</th><th>Download</th></tr></thead><tbody>" + (bs.length ? bs.map(b =>
       `<tr data-k="${b.id}"><td><button type="button" class="link" data-id="${b.id}"${b.id == cur ? ' aria-current="true"' : ""}>${esc(b.name)}</button></td><td class="num">${b.done}/${b.total}</td><td class="num">${b.failed}</td>` +
-      `<td><a href="${API}/${b.id}.csv" download>Export CSV</a></td></tr>`).join("") :
-      '<tr data-k="none"><td colspan="4" class="muted">No batches yet. Upload a CSV above.</td></tr>') + "</tbody>");
-  if (cur && (todo || shown !== cur)) loadDetail(cur);  // a finished batch is not fetched again
+      `<td><a href="${API}/${b.id}.csv" download>Download .csv</a></td></tr>`).join("") :
+      '<tr data-k="none"><td colspan="4" class="muted">No lists yet. Add one below.</td></tr>') + "</tbody>");
+  if (cur && (todo || shown !== cur)) await loadDetail(cur);  // a finished batch is not fetched again
 }
 
 async function loadDetail(id) {
@@ -64,8 +67,8 @@ async function loadDetail(id) {
   shown = id; todo = b.rows.some(r => r.status !== "done");
   fmt.patch($("detail"),
     `<h3>${esc(b.name)}</h3><p class="muted">Ideal customer: ${esc(b.icp) || "Not set"}</p>` +
-    (todo ? `<button class="secondary" id="rerun">Run again (skips done rows)</button>` : "") +
-    `<div class="scroll" tabindex="0" aria-label="Rows in this batch"><table><thead><tr><th class="num">Fit</th><th>Domain</th><th>Company</th><th>Industry</th><th>Mail</th><th>Summary</th><th>Status</th></tr></thead><tbody>` +
+    (todo ? `<button class="secondary" id="rerun">Retry unfinished companies</button>` : "") +
+    `<div class="scroll" tabindex="0" aria-label="Companies in this list"><table><thead><tr><th class="num">Match</th><th>Website</th><th>Company</th><th>Industry</th><th>Email provider</th><th>What they do</th><th>Status</th></tr></thead><tbody>` +
     b.rows.map(r => `<tr data-k="${r.id}"><td class="num">${r.fit_score ?? ""}</td><td>${esc(r.domain)}</td><td>${esc(r.company_name)}</td>` +
       `<td>${esc(fmt.label(r.industry))}</td><td>${esc(fmt.label(r.mail_provider))}</td><td>${esc(r.summary)}${r.fit_reason ? `<div class="muted">${esc(r.fit_reason)}</div>` : ""}</td>` +
       `<td>${fmt.pill(r.status)}${r.error ? " " + esc(r.error) : ""}</td></tr>`).join("") + "</tbody></table></div>");
@@ -88,12 +91,12 @@ $("up").onsubmit = async e => {
   try {
     const r = await fetch(API, {method: "POST", body: new FormData(e.target)});
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { e.target.reset(); $("ok").textContent = "Batch added."; cur = j.id; loadBatches(); }
+    if (r.ok) { e.target.reset(); $("ok").textContent = "List added. AI is looking up each company."; cur = j.id; loadBatches(); }
     else $("err").textContent = (typeof j.detail === "string" && j.detail || "Upload failed") + ". Check the file has a domain column and try again.";
   } catch { $("err").textContent = "Upload failed. Check your connection and try again."; }
-  finally { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Upload CSV"; }
+  finally { btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "Score this list"; }
 };
-loadBatches();
+loadBatches().finally(() => { $("up").hidden = false; });  // form shows after the sample list, so the list filling in cannot push it down
 setInterval(loadBatches, 3000);
 </script>
 </body>

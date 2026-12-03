@@ -30,8 +30,8 @@ def test_digest_on_empty_db_skips_missing_modules():
     body = connect().execute("SELECT body FROM reports").fetchone()[0]
     assert reports.MOCK_SUMMARY in body
     assert "## Approvals\n- waiting for approval: 0" in body
-    assert "## LLM\n- calls: 0" in body  # the summary call is logged after the counts
-    assert "## Tickets" not in body and "## Replies" not in body and "## Enrichment" not in body
+    assert "## AI calls\n- calls: 0" in body  # the summary call is logged after the counts
+    assert "## Tickets" not in body and "## Replies" not in body and "## Lead research" not in body
     assert n("outbox") == 2  # email + telegram, log-only
 
 
