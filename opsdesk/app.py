@@ -75,6 +75,8 @@ def create_app() -> FastAPI:
             vid = secrets.token_urlsafe(16)
         request.state.visitor = vid
         resp = await call_next(request)
+        if request.url.path.startswith("/api/"):  # per-visitor answers: a CDN must never hand one to someone else (it caches .csv)
+            resp.headers["cache-control"] = "private, no-store"
         if fresh:
             resp.set_cookie(VISITOR_COOKIE, vid, max_age=30 * 86400, httponly=True, samesite="lax", secure=True)
         return resp
