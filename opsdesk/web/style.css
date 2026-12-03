@@ -131,6 +131,8 @@ td.nowrap, .nowrap { white-space: nowrap; }
 }
 .page-head h1 { margin: 0; }
 .page-head p { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-md); max-width: 68ch; }
+.page-head .for { margin-top: var(--s2); font-size: var(--fs-sm); }
+.page-head .for b { color: var(--heading); font-weight: var(--w-medium); }
 .page-head .actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s5); box-shadow: var(--shadow); }
 .card > :first-child { margin-top: 0; }

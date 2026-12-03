@@ -26,19 +26,21 @@
     #audit { min-width: 520px; }  /* the table scrolls inside .scroll instead of crushing Detail */
     #audit td:last-child { overflow-wrap: anywhere; }
     #more-approved, #more-audit { margin-top: var(--s2); }
+    .try p { margin: 0 0 var(--s3); max-width: 68ch; }
   </style>
 </head>
 <body>
 <main class="page">
   <header class="page-head">
-    <div><h1>Approvals</h1><p>Anything an AI wants to change waits here for a human. Approve it, reject it, or roll it back later.</p></div>
+    <div><h1>Approvals</h1><p>When an AI agent wants to save or change something, it waits here until a person says yes. Approve it, reject it, or undo it later.</p>
+      <p class="for"><b>Who it's for:</b> teams that want AI to do the work without letting it act on its own.</p></div>
   </header>
   <p id="err" class="error" role="alert"></p>
   <h2 id="h-pending" tabindex="-1">Waiting for approval</h2><div id="pending" data-leave></div>
   <h2 data-late hidden>Approved</h2><div id="approved" data-leave data-late hidden></div>
   <button class="secondary" id="more-approved" data-do="more" data-list="approved" hidden></button>
-  <h2 data-late hidden>Audit log</h2>
-  <div class="scroll" tabindex="0" role="region" aria-label="Audit log" data-late hidden><table id="audit"></table></div>
+  <h2 data-late hidden>History</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="History" data-late hidden><table id="audit"></table></div>
   <button class="secondary" id="more-audit" data-do="more" data-list="audit" hidden></button>
 </main>
 <script src="/fmt.js"></script>

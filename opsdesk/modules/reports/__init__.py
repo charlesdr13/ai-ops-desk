@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS reports (
 """
 router = APIRouter()
 
-SUMMARY_SYSTEM = "You write a two-sentence summary of an operations digest for a busy manager."
+SUMMARY_SYSTEM = ("You write a two-sentence summary of an operations digest for a busy small-business owner."
+                  " Use plain words: say \"AI calls\", never \"LLM\", and no other technical terms.")
 MOCK_SUMMARY = "Quiet day: nothing needs urgent attention."
 
 
@@ -64,8 +65,8 @@ def _llm(conn, day):
     return [f"- calls: {n}", f"- errors: {bad}"]
 
 
-SECTIONS = [("Tickets", _tickets), ("Replies", _replies), ("Enrichment", _enrich),
-            ("Follow-ups", _followups), ("Approvals", _approvals), ("LLM", _llm)]
+SECTIONS = [("Tickets", _tickets), ("Replies", _replies), ("Lead research", _enrich),
+            ("Follow-ups", _followups), ("Approvals", _approvals), ("AI calls", _llm)]
 
 
 def digest(conn, day: str) -> str:

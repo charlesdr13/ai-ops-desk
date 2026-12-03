@@ -37,8 +37,9 @@
 <body>
 <main class="page">
   <header class="page-head">
-    <div><h1>Replies</h1><p>Cold email replies in one inbox. AI sorts each one and drafts an answer for you to edit and approve.</p></div>
-    <div class="actions"><select id="cat" aria-label="Filter by category"><option value="">All categories</option></select></div>
+    <div><h1>Replies</h1><p>Every reply to your sales emails in one inbox. AI reads each one, labels it (interested, question, not now…) and writes an answer for you to edit and send.</p>
+      <p class="for"><b>Who it's for:</b> anyone sending sales emails who gets more replies than they can answer.</p></div>
+    <div class="actions"><select id="cat" aria-label="Show one kind of reply"><option value="">All replies</option></select></div>
   </header>
   <div class="cols">
     <div class="card" id="list"></div>
@@ -70,7 +71,7 @@ async function load() {
   if (sel == null && matchMedia("(min-width: 801px)").matches) sel = (all.find(r => r.status === "needs_answer") || all[0])?.id ?? null;
   const box = $("list").cloneNode(false);  // keyed by id (campaign headings by name): fmt.morph below touches only the rows that changed
   const key = (n, k) => (n.dataset.k = k, n);
-  if (!all.length) box.append(key(el("p", $("cat").value ? "No replies in this category." : "No replies yet.", "muted"), "none"));
+  if (!all.length) box.append(key(el("p", $("cat").value ? "No replies of this kind." : "No replies yet.", "muted"), "none"));
   let campaign, started = false;  // the API returns rows ordered by campaign, then newest first
   const count = c => all.filter(r => r.campaign === c).length;
   for (const r of all) {

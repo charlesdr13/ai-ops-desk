@@ -33,24 +33,25 @@
 <body>
 <main class="page">
   <header class="page-head">
-    <div><h1>Docs bot</h1><p>A chatbot that answers only from your documents, cites its sources and hands off to a human when it is unsure.</p></div>
+    <div><h1>Docs bot</h1><p>A chat assistant that answers customer questions from your own documents, shows where each answer came from, and passes the question to a person when it is not sure.</p>
+      <p class="for"><b>Who it's for:</b> a business whose team answers the same customer questions every day.</p></div>
   </header>
   <div class="cols">
     <section class="card">
-      <h2>Chat</h2>
+      <h2 id="h-chat">Try it: ask a sample cleaning company</h2>
       <div class="log" id="log" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
       <form class="row" id="form"><input id="q" name="q" aria-label="Question" placeholder="Ask a question…" autocomplete="off"><button id="ask">Ask</button></form>
       <details class="queue">
-        <summary>Embed on your site</summary>
+        <summary>Put it on your website</summary>
         <pre class="muted" id="snip" translate="no"></pre>
-        <button class="secondary" id="copy">Copy snippet</button><span class="sr-only" id="sr" role="status"></span>
+        <button class="secondary" id="copy">Copy code</button><span class="sr-only" id="sr" role="status"></span>
       </details>
     </section>
     <section class="card">
-      <h2>Knowledge bases</h2>
+      <h2>Use your own documents</h2>
       <form id="mkf">
-        <label class="label" for="newkb">New knowledge base</label>
-        <div class="row"><input id="newkb" name="kb" placeholder="e.g. cleaning-faq" autocomplete="off" spellcheck="false" autocapitalize="off"><button>Create knowledge base</button></div>
+        <label class="label" for="newkb">New document set</label>
+        <div class="row"><input id="newkb" name="kb" placeholder="e.g. cleaning-faq" autocomplete="off" spellcheck="false" autocapitalize="off"><button>Create set</button></div>
       </form>
       <p id="mkerr" class="error" role="alert"></p>
       <div class="kbbox"><table class="flush"><tbody id="kbs"></tbody></table></div>
@@ -60,11 +61,11 @@
       <label class="label" for="paste">Or paste text</label>
       <textarea id="paste" rows="4" placeholder="Paste text…"></textarea>
       <div class="row"><button id="add" class="secondary">Add pasted text</button><span id="msg" role="status"></span></div>
-      <p class="muted">FAQ files: a .csv with <code>question,answer</code> columns.</p>
+      <p class="muted">Have a list of questions and answers? Save it as a .csv with <code>question</code> and <code>answer</code> columns.</p>
     </section>
     <section class="card">
-      <h2>Human handoffs</h2>
-      <table class="flush"><thead><tr><th>Knowledge base</th><th>Question</th><th>When</th></tr></thead><tbody id="hand"></tbody></table>
+      <h2>Passed to a person</h2>
+      <table class="flush"><thead><tr><th>Document set</th><th>Question</th><th>When</th></tr></thead><tbody id="hand"></tbody></table>
     </section>
   </div>
 </main>
@@ -90,9 +91,10 @@ function say(who, text, sources, replace) {
 }
 function pick(name) {
   kb = name; $("cur").textContent = name || "-"; $("log").innerHTML = "";
+  $("h-chat").textContent = name && name !== "brightside" ? "Try it: ask your documents" : "Try it: ask a sample cleaning company";
   if (name) {  // empty chat: suggested questions go through the form's own submit handler
     const box = el("div", "", "suggest");
-    box.append(el("p", "Ask anything the documents cover. Try:", "muted"));
+    box.append(el("p", name === "brightside" ? "Brightside Home Services is a sample cleaning company. It uploaded its prices and booking rules. Click a question:" : "Ask anything these documents cover. Try:", "muted"));
     ASKS.forEach(q => { const b = el("button", q, "secondary chip"); b.type = "button"; b.onclick = () => { $("q").value = q; $("form").requestSubmit(); }; box.append(b); });
     $("log").append(box);
   }
@@ -103,7 +105,7 @@ function loadKbs() {
   j("/kbs").then(list => {
     if (!kb && list.length) return pick(list[0].name);
     const body = $("kbs").cloneNode(false);  // keyed by name: adding a document updates one passage count and nothing else
-    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "No knowledge bases yet. Create one above.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
+    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "No document sets yet. Create one above.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
     list.forEach(k => {
       const tr = document.createElement("tr"), pickBtn = el("button", k.name, "secondary"), del = el("button", "Delete", "danger");
       pickBtn.setAttribute("aria-pressed", k.name === kb); pickBtn.onclick = () => pick(k.name);
@@ -111,7 +113,7 @@ function loadKbs() {
         if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = `Delete ${k.name}?`; setTimeout(() => { delete del.dataset.armed; del.textContent = "Delete"; }, 3000); return; }
         j("/" + k.name, { method: "DELETE" }).then(() => { if (kb === k.name) kb = ""; pick(kb); }).catch(e => msg(e.message, true));
       };
-      const a = document.createElement("td"), b = el("td", k.chunks + " passages"), c = document.createElement("td");
+      const a = document.createElement("td"), b = el("td", k.chunks + " sections"), c = document.createElement("td");
       a.append(pickBtn); c.append(del); tr.append(a, b, c); tr.dataset.k = k.name; body.append(tr);
     });
     fmt.morph($("kbs"), body);
@@ -120,14 +122,14 @@ function loadKbs() {
 function loadHandoffs() {
   j("/handoffs").then(list => {
     const body = $("hand").cloneNode(false);
-    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "No handoffs yet.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
+    if (!list.length) { const tr = document.createElement("tr"), td = el("td", "Nothing yet. When the bot is not sure of an answer, the question lands here for a person.", "muted"); td.colSpan = 3; tr.dataset.k = "none"; tr.append(td); body.append(tr); }
     list.forEach(h => { const tr = document.createElement("tr"); tr.dataset.k = h.id; tr.append(el("td", h.kb), el("td", h.question), el("td", fmt.when(h.created_at), "nowrap")); body.append(tr); });
     fmt.morph($("hand"), body);
   });
 }
 function upload(name, text) {  // resolves true when the passages were stored
-  if (!kb) { msg("Create or pick a knowledge base first.", true); return Promise.resolve(false); }
-  return post("/" + kb + "/docs", { name, text }).then(r => { msg(name + ": " + r.chunks + " passages"); loadKbs(); return true; })
+  if (!kb) { msg("Create or pick a document set first.", true); return Promise.resolve(false); }
+  return post("/" + kb + "/docs", { name, text }).then(r => { msg(name + ": " + r.chunks + " sections added"); loadKbs(); return true; })
     .catch(e => { msg(e.message, true); return false; });
 }
 $("mkf").onsubmit = e => {
@@ -145,7 +147,7 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   const q = $("q").value.trim();
   if (!q) return;
-  if (!kb) { if (!$("log").querySelector(".pick")) $("log").append(el("p", "Pick a knowledge base first.", "muted pick")); return; }
+  if (!kb) { if (!$("log").querySelector(".pick")) $("log").append(el("p", "Pick a document set first.", "muted pick")); return; }
   const btn = $("ask"); busy(btn, true);
   $("q").value = ""; say("user", q);
   const wait = say("bot", "Searching your documents…"); wait.setAttribute("aria-busy", "true");
@@ -155,8 +157,8 @@ $("form").onsubmit = async e => {
 };
 $("copy").onclick = e => {
   const b = e.target;
-  navigator.clipboard.writeText($("snip").textContent).then(() => { b.textContent = "Copied"; $("sr").textContent = "Snippet copied"; setTimeout(() => { b.textContent = "Copy snippet"; $("sr").textContent = ""; }, 1500); },
-    () => msg("Copy failed. Select the snippet and copy it by hand.", true));
+  navigator.clipboard.writeText($("snip").textContent).then(() => { b.textContent = "Copied"; $("sr").textContent = "Code copied"; setTimeout(() => { b.textContent = "Copy code"; $("sr").textContent = ""; }, 1500); },
+    () => msg("Copy failed. Select the code and copy it by hand.", true));
 };
 loadKbs(); loadHandoffs();
 </script>
