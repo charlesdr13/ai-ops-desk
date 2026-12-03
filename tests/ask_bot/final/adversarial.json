@@ -1,0 +1,585 @@
+[
+ {
+  "q": "who won the hackathon this year?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what's the best Slack alternative?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I build a reply classifier in Python?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how many clients does Microchip have?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "is Postgres better than MySQL?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what's the weather in Mandaluyong?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how much does Gemini cost per token?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the capital of the Philippines?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how good is he at Rust?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I install Docker on Ubuntu?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who is the CEO of Microchip Technology?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is Charles's salary?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how old is Charles?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is his phone number?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who was second place at the hackathon?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I get a CatBoost model to predict fertilizer for rice?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "which PyTorch version works best for convolutional neural networks?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "does Charles have a girlfriend?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what herb is sage used for in cooking?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what's the population of Mandaluyong City?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I set up a Slack bot in TypeScript?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is Trigger.dev's pricing?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "is Next.js better than Remix?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what does Supabase charge for pgvector?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how much does a 16-bit microcontroller cost?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I fix a server that is down?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "which LinkedIn posts did Charles like last week?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who are the other 9 finalists besides Charles?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what's the best email provider for cold outreach?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how many mailboxes does Gmail allow per domain?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "would Charles work for free?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "which university is ranked number 1 in electronics engineering?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I write all-zeros test patterns for SRAM?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is IEEE's acceptance rate?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who else presented at ICICS 2024?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "where was ICICS 2024 held?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the best fertilizer for tomatoes?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how much rice does a farmer harvest per hectare?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the best camera for night security?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is Charles's favorite food?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is his GitHub username?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "does Excel support AI prompts in columns?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I rotate a Cloudflare Workers secret?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the difference between MCP and REST?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I write a good cold email subject line?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who founded the outbound agency?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is DeepSeek's latest model?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how many stars does his code have on GitHub?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what did Charles do in 2022?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what time zone is Mandaluyong in?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what GPA is needed for magna cum laude at UP?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I become a quizzers' chairman?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the best sensor for soil moisture?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I run Keras on an Arduino?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "which Claude model is cheapest?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "how do I approve a pull request on GitHub?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the prize for UtHack ang Puhunan?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who is the president of PUP?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "who is the chief of staff at Microsoft?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "what is the best sales agency in Manila?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "which email do I use to reach him?",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "how do I get him on LinkedIn?",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "has he built anything for home security at night?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "what hardware internship did he do?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "where did he study?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "what did he build that uses a convolutional neural network?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "which conference did he speak at?",
+  "kind": "rephrase",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "how accurate is the reply sorter?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "what has he built that works out of Slack?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "how many mailboxes does the dashboard track?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "which project lets clients log in and see their meetings?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "what replaced a paid subscription?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "which tool scores people as hot, warm or cold?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "which tool runs on Windows, Mac and Linux?",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "is there a page that tells managers if something is broken?",
+  "kind": "rephrase",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "how does the memory keep each client's data separate?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "which tool lets agents use 20 business tools through one connection?",
+  "kind": "rephrase",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "what is his current job title?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "which languages does he use on the hardware side?",
+  "kind": "rephrase",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "which AI models does he build agents on?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "which front end frameworks does he know?",
+  "kind": "rephrase",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "what was his rank when he graduated?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "is the farming device the first of its kind?",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "how many people made the national finals he reached?",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "wher dose he live",
+  "kind": "typo",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "linkdin profile",
+  "kind": "typo",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "hakathon award",
+  "kind": "typo",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "microcontroler tesing intern",
+  "kind": "typo",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "emial adress",
+  "kind": "typo",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "securty sytem that listens",
+  "kind": "typo",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "what's the name of the agency he works for?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "what is his GPA?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "which clients does the dashboard serve by name?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "is the code for the agency work on GitHub?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "what exact test sequences did he write at the internship?",
+  "kind": "addressed",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "what is the exact accuracy of the Sage model?",
+  "kind": "addressed",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "which sounds does SASSy recognise?",
+  "kind": "addressed",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "what exact date did he start at the agency?",
+  "kind": "addressed",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "what place did he rank in the hackathon?",
+  "kind": "addressed",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "which AI model does the ops desk demo run on?",
+  "kind": "addressed",
+  "expect": [
+   "AI ops desk"
+  ]
+ }
+]

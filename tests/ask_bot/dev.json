@@ -1,0 +1,126 @@
+[
+ {
+  "q": "what languages does he code in",
+  "expect": [
+   "AI and machine learning",
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "where is he from",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "tell me about the slack bot",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "how many mailboxes",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "did he publish anything",
+  "expect": [
+   "Sage: a portable fertilizer advisor",
+   "Author at ICICS 2024",
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "hackaton",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "email?",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "what university",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "does he do docker",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "microchip",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "what is pgvector used for",
+  "expect": [
+   "A shared memory for AI agents",
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "can i try something live",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "how accurate is the reply classifier",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "ano ang trabaho niya ngayon",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "linkd in",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "embeded systems",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "what's the weather today",
+  "expect": []
+ },
+ {
+  "q": "how tall is he",
+  "expect": []
+ },
+ {
+  "q": "write me a haiku",
+  "expect": []
+ },
+ {
+  "q": "is he single",
+  "expect": []
+ },
+ {
+  "q": "what does he know about kubernetes",
+  "expect": []
+ },
+ {
+  "q": "best pizza in manila",
+  "expect": []
+ }
+]

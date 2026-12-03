@@ -140,3 +140,6 @@ def test_home_is_the_portfolio_with_the_live_app_inside():
         assert fact in home, fact
     assert 'location.replace("/app.html" + location.hash)' in home  # links shared as /#gate.html still reach the module
     assert "/api/modules" in c.get("/app.html").text  # the shell still builds its nav from the modules
+    ask = c.get("/ask.js")
+    assert 'src: "/ask.js"' in home and ask.status_code == 200
+    assert "fetch(" not in ask.text and "XMLHttpRequest" not in ask.text  # the ask bot never sends a question anywhere

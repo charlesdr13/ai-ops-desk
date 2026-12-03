@@ -101,6 +101,40 @@
       .split .w1, .split .w2 { transform: none; }
       .case, .also { grid-template-columns: minmax(0, 1fr); }
     }
+    /* ask about me: a terminal over the page's own facts (ask.js), no AI */
+    .ask-open { position: fixed; z-index: 20; right: var(--pad); bottom: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid var(--red); border-radius: 2px; background: rgb(17 17 17 / .88); color: var(--heading); font: 700 15px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 24px rgb(251 44 54 / .25); backdrop-filter: blur(6px); transition: box-shadow .3s, transform .2s; }
+    .ask-open:hover { box-shadow: 0 0 36px rgb(251 44 54 / .45); transform: translateY(-2px); }
+    .ask-open[aria-expanded="true"] { display: none; }
+    .ask-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+    .ask { position: fixed; z-index: 20; right: var(--pad); bottom: 20px; width: min(440px, calc(100vw - 2 * var(--pad))); max-height: min(620px, 78svh); display: flex; flex-direction: column; border: 1px solid var(--rule); border-top: 2px solid var(--red); border-radius: 2px; background: rgb(14 14 14 / .94); backdrop-filter: blur(10px); box-shadow: 0 24px 60px -20px #000, 0 0 40px rgb(251 44 54 / .15); font: 14px/1.55 var(--mono); color: var(--ink); }
+    .ask[hidden] { display: none; }
+    .ask header { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--rule); }
+    .ask header .bebas { font-size: 28px; line-height: 1; color: var(--heading); }
+    .ask-sub { grid-column: 1; font-size: 12px; color: var(--faint); }
+    .ask-x { grid-row: 1 / 3; grid-column: 2; align-self: start; width: 32px; height: 32px; border: 0; background: none; color: var(--grey); font-size: 24px; line-height: 1; cursor: pointer; }
+    .ask-x:hover { color: var(--red); }
+    .ask-log { flex: 1; overflow-y: auto; padding: 8px 16px; min-height: 120px; overscroll-behavior: contain; }
+    .ask-log p { margin: 10px 0 0; white-space: pre-line; }
+    .ask-me { color: var(--red); }
+    .ask-t { color: var(--heading); font-weight: 700; }
+    .ask-log p.ask-t { margin-top: 2px; }  /* sits under its "closest thing" label */
+    .ask-a a { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
+    .ask-ms { font-size: 12px; color: var(--faint); }
+    .ask-go-to { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--red); font: 700 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .05em; cursor: pointer; }
+    .ask-go-to:hover { text-decoration: underline; }
+    .ask-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px 0; }
+    .ask-chips button { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 2px; background: none; color: var(--ink); font: 12px/1.3 var(--mono); cursor: pointer; }
+    .ask-chips button:hover { border-color: var(--red); color: var(--heading); }
+    .ask form { display: flex; align-items: center; gap: 8px; margin: 10px 16px 14px; padding: 0 0 0 12px; border: 1px solid var(--line-strong); border-radius: 2px; background: #0b0b0b; }
+    .ask form:focus-within { border-color: var(--red); }
+    .ask-p { color: var(--red); font-weight: 700; }
+    .ask input { flex: 1; min-width: 0; padding: 11px 0; border: 0; background: none; color: var(--heading); font: 16px/1.3 var(--mono); outline: none; box-shadow: none; }
+    .ask-go { align-self: stretch; padding: 0 16px; border: 0; border-left: 1px solid var(--line-strong); border-radius: 0; background: none; color: var(--red); font: 700 13px/1 var(--mono); text-transform: uppercase; box-shadow: none; cursor: pointer; }
+    .ask button { box-shadow: none; }  /* the app's button style adds a raised shadow */
+    .ask .ask-p { margin: 0; line-height: 1; font-size: 16px; }
+    .ask input:focus, .ask input:focus-visible { outline: none; box-shadow: none; border: 0; }  /* the form's red border is the focus ring */
+    .ask-lit { outline: 1px solid var(--red); outline-offset: 12px; transition: outline-color 1.6s; }
+    @media (max-width: 600px) { .ask { right: 0; bottom: 0; width: 100vw; max-height: 72svh; border-left: 0; border-right: 0; } }
     @media (prefers-reduced-motion: reduce) {
       .split .w1, .split .w2 { transform: none !important; }
       .down svg { animation: none; }
@@ -324,6 +358,7 @@ const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   };
   addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; if (still) draw(); }, { passive: true });
   addEventListener("resize", () => { size(); if (still) draw(); });
+  addEventListener("folio:ask", e => { mx = e.detail.x; my = e.detail.y; if (still) draw(); });  // the dots link up around the ask panel when it answers
   size(); draw();
 })();
 
@@ -346,5 +381,6 @@ const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecti
 document.querySelectorAll(".reveal").forEach(el => seen.observe(el));
 
 </script>
+<script>addEventListener("load", () => document.body.append(Object.assign(document.createElement("script"), { src: "/ask.js" })));  // the ask bot loads after the page, so it never slows first paint</script>
 </body>
 </html>
