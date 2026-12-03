@@ -220,3 +220,9 @@ def test_api_answers_are_never_cached_by_a_cdn(monkeypatch):
     bid = a.post("/api/enrich/batches", files={"file": ("l.csv", "domain,company\nx.example,X\n", "text/csv")}).json()["id"]
     for url in (f"/api/enrich/batches/{bid}.csv", "/api/enrich/batches", "/api/replies/list"):
         assert a.get(url).headers["cache-control"] == "private, no-store", url
+
+
+def test_pages_and_assets_are_revalidated_after_a_deploy(monkeypatch):
+    a, _ = _two(monkeypatch)
+    for url in ("/", "/gate.html", "/gate.js", "/style.css"):
+        assert a.get(url).headers["cache-control"] == "no-cache", url

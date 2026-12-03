@@ -77,6 +77,8 @@ def create_app() -> FastAPI:
         resp = await call_next(request)
         if request.url.path.startswith("/api/"):  # per-visitor answers: a CDN must never hand one to someone else (it caches .csv)
             resp.headers["cache-control"] = "private, no-store"
+        else:  # pages, scripts, styles: without this the CDN keeps old .js/.css for hours after a deploy
+            resp.headers.setdefault("cache-control", "no-cache")  # revalidate by etag every time
         if fresh:
             resp.set_cookie(VISITOR_COOKIE, vid, max_age=30 * 86400, httponly=True, samesite="lax", secure=True)
         return resp
