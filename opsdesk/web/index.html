@@ -25,17 +25,17 @@
     #field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     .wrap { position: relative; z-index: 1; }
     .bebas { font-family: var(--display); font-weight: 400; letter-spacing: 0; color: var(--grey); }
-    .tag { font-weight: 700; font-size: clamp(19px, .7vw + 14px, 26px); line-height: 1; margin: 0; letter-spacing: 0; color: var(--red); }
+    .tag { font-weight: 700; font-size: 19px; line-height: 1; margin: 0; letter-spacing: 0; color: var(--red); }
     .tag span { color: var(--grey); }
 
     /* header */
     .top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 40px; padding: 20px var(--pad) 0; }
     .top .grow { flex: 1; }
     .social { display: flex; gap: 14px; align-items: center; }
-    .social a { color: var(--grey); display: grid; place-items: center; width: 40px; height: 40px; transition: color .3s, transform .2s; }
+    .social a { color: var(--grey); display: grid; place-items: center; width: 32px; height: 32px; transition: color .3s, transform .2s; }
     .social a:hover { color: var(--red); transform: scale(1.12); }
-    .social svg { width: 26px; height: 26px; fill: currentColor; }
-    .contact { position: relative; display: grid; place-items: center; width: 180px; height: 62px; color: var(--red) !important; font-weight: 700; font-size: 20px; transition: transform .2s; }
+    .social svg { width: 22px; height: 22px; fill: currentColor; }
+    .contact { position: relative; display: grid; place-items: center; width: 160px; height: 56px; color: var(--red) !important; font-weight: 700; transition: transform .2s; }
     .contact svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .contact span { position: relative; }
     .contact:hover { transform: scale(1.08); }
@@ -43,19 +43,19 @@
 
     /* hero: FULL — STACK split apart as you scroll, like the original */
     .hero-f { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-bottom: 32px; overflow-x: clip; --p: 0; }
-    .split { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 4vw; font-size: clamp(140px, 22vw, 350px); line-height: .82; margin: 0; padding-left: var(--pad); }
+    .split { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 2.5vw; font-size: clamp(140px, 24vw, 460px); line-height: .82; margin: 0; padding-left: var(--pad); }
     .split .w1 { transform: translateX(calc(var(--p) * -50%)); }
     .split .w2 { transform: translateX(calc(var(--p) * 40%)); }
-    .split .dash { flex: none; height: clamp(14px, 1.8vw, 30px); width: calc(10vw + var(--p) * 20vw); margin-top: -.08em; background: var(--grey); }  /* sits in the gap and stretches as the words part */
-    .dev { font-size: clamp(84px, 20vw, 320px); line-height: .82; margin: 0 0 0 var(--pad); white-space: nowrap; }
+    .split .dash { flex: none; height: clamp(14px, 1.8vw, 30px); width: calc(6vw + var(--p) * 20vw); margin-top: -.08em; background: var(--grey); }  /* sits in the gap and stretches as the words part */
+    .dev { font-size: clamp(84px, 27vw, 520px); line-height: .82; margin: 0 0 0 var(--pad); white-space: nowrap; }
     .split .w1, .dev { margin-left: -.04em; }  /* cancel Bebas's left side bearing so F, D and ABOUT share one edge */
     .dev { margin-left: calc(var(--pad) - .04em); }
     .hl { display: inline-block; transition: color .3s, text-shadow .3s, transform .3s; }
     .hl:hover { color: #ff0000; transform: scale(1.05); text-shadow: 0 0 10px rgb(255 0 0 / .8), 0 0 20px rgb(255 0 0 / .8), 0 0 30px rgb(255 0 0 / .6), 0 0 40px rgb(255 0 0 / .4); }
     .about { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px; padding: 0 var(--pad); margin-top: 12px; }
-    .about p { max-width: 32em; margin: 0; font-size: clamp(18px, .6vw + 14px, 24px); }
-    .about .bebas { font-size: clamp(24px, 1vw + 16px, 32px); margin-right: 6px; }  /* 24px: large text, so the grey passes 3:1 */
-    .down { display: inline-flex; align-items: center; gap: 12px; font-size: clamp(24px, 1vw + 16px, 32px); }
+    .about p { max-width: 36rem; margin: 0; }
+    .about .bebas { font-size: 24px; margin-right: 6px; }  /* 24px: large text, so the grey passes 3:1 */
+    .down { display: inline-flex; align-items: center; gap: 12px; font-size: 24px; }
     .down svg { color: #ff0000; animation: bob 1.5s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(10px); } }
 
