@@ -1,0 +1,968 @@
+[
+ {
+  "q": "Where does Charles live?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "Which city is he based in?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "In one line, what kind of work does this developer do?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "Is there a working demo of his AI I can try right now?",
+  "kind": "rephrase",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "Is the demo a recorded video or a real live model?",
+  "kind": "rephrase",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "How does the ops desk decide which agent handles my problem?",
+  "kind": "rephrase",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "Does the demo ask for my approval before anything is done?",
+  "kind": "rephrase",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "How accurate is the AI at sorting incoming email replies?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "What was the reply-sorting accuracy before the improvement?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "What does it cost to process a thousand replies?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "How many client accounts feed the shared reply inbox?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "What kinds of replies does the AI choose to skip, like out-of-office?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "How many replies were checked by hand to measure accuracy?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "How long did the cold-email reply project take?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "What exactly is the AI chief of staff?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "How many department leads sit under the AI chief of staff?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "Which messaging apps can the AI team take requests from?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "About how many services run on that one rented server?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "Did he build bots for Telegram?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "Describe the agency's daily control room app.",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "How many scheduled background jobs does the dashboard run?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "Can a client log in and see their own meetings and pipeline?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "How many mailboxes does a single dashboard page track?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "How many pages are in the ops dashboard?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "When did the ops dashboard go live?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "How does the shared memory help an agent before it writes for a client?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "Is each client's knowledge kept separate from the others?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "How many clients use the memory, and how many linked records does it hold?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "What happened in the blind test with three judges?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "When did the agent memory project go live?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "Which paid subscription did one of his tools replace?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "How many people has the engagement tracker scored so far?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "What do hot, warm and cold mean for people who like a post?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "Can an AI agent use over 20 business tools through a single connection?",
+  "kind": "rephrase",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "Do changes made through that single connection need a person's approval?",
+  "kind": "rephrase",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "Which app has columns that are AI prompts or web lookups?",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "Which operating systems does the research spreadsheet app run on?",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "How does a list of companies fill itself in automatically?",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "How can non-technical managers tell whether something is broken?",
+  "kind": "rephrase",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "Is there a page that shows if the latest update landed?",
+  "kind": "rephrase",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "What is his current job title?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "Since when has he worked for the agency?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "What did he do during his time at Microchip?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "How long was his internship?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "Which kind of chips did the intern work focus on?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "Who saw the data he analyzed at the internship?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "What does the fertilizer device recommend to a farmer?",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "What inputs does the farming device use to make its advice?",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "Was the farming device the first to recommend both the source and the rate?",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "Which device listens for sounds of trouble instead of watching?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "What does his security system do when cameras can't see in the dark?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "What type of neural network recognises the alarming sounds?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "What did he study in college?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Which university did he attend?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Did he graduate with honours?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Which student organizations was he part of?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Did he place in any hackathon?",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "How many finalists were there in the national hackathon he reached?",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "At which conference did he present his research?",
+  "kind": "rephrase",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "Which year was his paper presented at the informatics conference?",
+  "kind": "rephrase",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "Which deep learning frameworks does he know?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "Has he built agents on DeepSeek?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "Does he know Sass?",
+  "kind": "rephrase",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "Has he used FastAPI?",
+  "kind": "rephrase",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "Does he have experience with Cloudflare Workers?",
+  "kind": "rephrase",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "Can he write SQL?",
+  "kind": "rephrase",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "Does he do embedded C++?",
+  "kind": "rephrase",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "Can he run machine learning directly on sensor devices?",
+  "kind": "rephrase",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "What's the best way to get in touch with him?",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "Where can I find his LinkedIn and GitHub?",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "wher is charles baesd",
+  "kind": "typo",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "whats his curent job titel",
+  "kind": "typo",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "how acurate is the reply sorting",
+  "kind": "typo",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "wat is the AI ops dsk demo",
+  "kind": "typo",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "how mnay client acounts use the reply inbox",
+  "kind": "typo",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "dose he know pytorch",
+  "kind": "typo",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "wich univeristy did he go to",
+  "kind": "typo",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "wat did he do at microchp",
+  "kind": "typo",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "tell me about the fertlizer device",
+  "kind": "typo",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "how doe the securty system listen",
+  "kind": "typo",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "is ther a clent portal",
+  "kind": "typo",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "how many mailbxes are tracked",
+  "kind": "typo",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "hwo do i contcat him",
+  "kind": "typo",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "wat is the shared memroy for agents",
+  "kind": "typo",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "linkedin engagment trakcer scoring",
+  "kind": "typo",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "can ai agents use mroe than 20 tools",
+  "kind": "typo",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "desktop app for reserach spreadsheet",
+  "kind": "typo",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "serevr status for managers",
+  "kind": "typo",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "wat hackthon was he a finalist in",
+  "kind": "typo",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "did he prsent at icics 2024",
+  "kind": "typo",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "does he use cloudflare wokrers",
+  "kind": "typo",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "hardwre and embeded skills",
+  "kind": "typo",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "wich web framworks does he know",
+  "kind": "typo",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "was he cum laude in colege",
+  "kind": "typo",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "how many servces run on the one server",
+  "kind": "typo",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "What is Charles's expected salary?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is he open to relocating to Singapore?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he have a US work visa?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is his notice period?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he speak Spanish?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How old is he?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is his phone number?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he know Rust?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Has he used Kubernetes?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he use AWS Lambda?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he code in Go?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is he experienced with Vue?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Has he worked with GraphQL?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is Trigger.dev and who makes it?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How does pgvector work internally?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the difference between CatBoost and XGBoost?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I set up a Slack bot in general?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Explain what a convolutional neural network is.",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the best way to improve email deliverability?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I write a good cold email?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is MCP, the protocol, and who created it?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who is the CEO of Microchip Technology?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who won the UtHack ang Puhunan hackathon?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many followers does he have on LinkedIn?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he hold any AWS certifications?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is his favorite programming language?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What does he do for fun outside work?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is he married?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I install Next.js?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the capital of the Philippines?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is Python faster than C++?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What does an AI engineer in Manila typically earn?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How soon can he start?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he work remotely or on-site?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What are the working hours at the agency?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who are the agency's biggest clients?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he have a Twitter account?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he know Figma?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does he have experience with LangChain?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Has he used OpenAI GPT models?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is Anthropic's valuation?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What are his hourly freelance rates?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How much does Supabase cost per month?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who founded Docker?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which other developers has he worked with on his team?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What's the agency's name?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "What's his GPA?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "What was his class rank in college?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Are the client names public?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "Can I read the source code of the agency projects?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "Which company does he currently work for?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "Which clients are on the shared reply inbox?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "What was his final grade average at university?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Is the agency's code on GitHub?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "Who is the agency he built the dashboard for?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "Ops dashboard with a client portal"
+  ]
+ }
+]

@@ -1,0 +1,657 @@
+[
+ {
+  "q": "taga saan ba sya?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "anong lungsod nakatira nya",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "ano ba work nya ngayon",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer",
+   "Work"
+  ]
+ },
+ {
+  "q": "gaano katagal na sya sa agency",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer",
+   "Work"
+  ]
+ },
+ {
+  "q": "pano nya natutulungan ung sales team sa cold email replies",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "gano ka accurate ung AI sa pag-sort ng replies",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "magkano gastos per 1000 replies sa AI nya",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "ilang client accounts ung gumagamit ng shared reply inbox",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "may AI ba sya na gumagana sa Slack",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "ilang services ang tumatakbo sa isang server nya",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "sino ung AI chief of staff",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "ilang pages meron ung dashboard ng agency",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "may portal ba ang mga client para makita replies nila",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "ilang mailboxes ang natatrack sa isang page",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "pano naaalala ng AI ung nagawa na para sa isang client",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "ilang clients gumagamit ng memory ng AI agents",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "anong tool nya ang nag-sscore ng nag-like sa LinkedIn posts",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "ilang tao na na-score ng tracker nya sa linkedin",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "pano nagagamit ng AI agents ung 20 tools sa isang connection",
+  "kind": "rephrase",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "may desktop app ba sya na nag-fi-fill ng spreadsheet gamit AI",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "gumagana ba sa Mac at Linux ung lead research app",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "pano malalaman ng manager kung sira ung server na walang terminal",
+  "kind": "rephrase",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "saan sya nag intern",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "ano ginawa nya sa Microchip",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "kelan sya nag-intern",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "anong device ang nagsasabi sa farmer kung anong fertilizer",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "anong model ginamit sa fertilizer device",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "may device ba sya na nakikinig ng sounds para sa security",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "pano gumagana ung security system pag madilim",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "saang school sya nag-aral",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "anong kurso nya",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "nag-cum laude ba sya",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "naging chairman ba sya ng quizzers",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "sumali ba sya sa hackathon",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "ilang finalists sa national hackathon na sinalihan nya",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "nag-present ba sya ng research sa conference",
+  "kind": "rephrase",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "marunong ba sya mag PyTorch",
+  "kind": "rephrase",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "marunong ba sya ng FastAPI",
+  "kind": "rephrase",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "gumagamit ba sya ng Cloudflare Workers",
+  "kind": "rephrase",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "marunong ba sya mag C++",
+  "kind": "rephrase",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "pano ko sya macocontact",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "may linkedin ba sya na pwede kong i-add",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "may github ba sya",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "pwede ko ba sya i-hire",
+  "kind": "rephrase",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "pwede ko ba makita live demo ng AI ops desk",
+  "kind": "rephrase",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "ano ung dashbord nya na my client portl",
+  "kind": "typo",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "gano ka accurte ung AI sa sorting ng replys",
+  "kind": "typo",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "my slak bot ba sya na AI",
+  "kind": "typo",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "ilan ung mailboxs na natatrack",
+  "kind": "typo",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "anu ung shared memry ng AI agnts",
+  "kind": "typo",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "linkdin tracker pano gumagana",
+  "kind": "typo",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "ung MCP na isang conection para sa tools",
+  "kind": "typo",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "lead reserch spredsheet ano un",
+  "kind": "typo",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "server stats sa plain wrds pano",
+  "kind": "typo",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "anu work nya sa Microchp",
+  "kind": "typo",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "ano ung Sge fertilzer device",
+  "kind": "typo",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "ano ung SASy na nakikinig",
+  "kind": "typo",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "saan sya gumradweyt",
+  "kind": "typo",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "naging cum laud b sya",
+  "kind": "typo",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "finalst ba sya sa hackaton",
+  "kind": "typo",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "present sya sa ICICS 2024 b",
+  "kind": "typo",
+  "expect": [
+   "Author at ICICS 2024",
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "marunong ba sya mag Pytorch at Tensorflw",
+  "kind": "typo",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "kaya nya b mag Nextjs at Reakt",
+  "kind": "typo",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "Cloudflar Workers ba gamit nya",
+  "kind": "typo",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "marunog sya ng C++ b",
+  "kind": "typo",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "pano ko sya kokontakin",
+  "kind": "typo",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "taga ssan b sya",
+  "kind": "typo",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "ung AI ops dsk may live demo b",
+  "kind": "typo",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "cold emal replys ginagawa ng AI nya?",
+  "kind": "typo",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "gano katagal na sya nagwowrk sa agncy",
+  "kind": "typo",
+  "expect": [
+   "AI and full stack developer",
+   "Work"
+  ]
+ },
+ {
+  "q": "may jowa ba sya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ilang taon na si Charles",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "magkano rate nya per hour",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "magkano sahod nya sa agency",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "marunong ba sya mag Rust",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "kaya nya ba mag Flutter app",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "marunong sya ng Kubernetes",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano fave food nya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano ba ang hackathon",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "pano mag-install ng Docker sa windows",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano ung microcontroller",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "magkano bayad pag nagpagawa ng AI chatbot sa kanya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "may kapatid ba sya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "anong school nya sa high school",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "marunong ba sya mag Java",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "pano gumawa ng Slack bot",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano magandang Python course",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano magandang kainan sa Mandaluyong",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "may binuo ba syang mobile game sa Unity",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "sino nanalo sa UtHack ang Puhunan",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "may Instagram ba sya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "single pa ba sya",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "magkano bayad sa intern sa Microchip",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "ano tamang fertilizer para sa palay",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "marunong ba sya mag PHP at Laravel",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "anong name ng agency na pinagtrabahuhan nya",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "ano GPA nya",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "sino mga client ng agency nya",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "pwede ko ba makita ung source code ng agency work nya",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "ano email address nya",
+  "kind": "addressed",
+  "expect": [
+   "Contact"
+  ]
+ }
+]

@@ -1,0 +1,585 @@
+[
+ {
+  "q": "How much does the server for the 20 services cost per month?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who are the 37 client accounts?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many founders does the agency have?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which client scored lower in the blind test with three judges?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who were the three judges in the blind test?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is Microchip Technology's annual revenue?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How much does CatBoost cost?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is Mandaluyong City bigger than Sto. Tomas?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I install Trigger.dev?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What accuracy did the Sage fertilizer advisor reach?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many layers does the SASSy neural network have?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many people attended the International Conference on Informatics and Computational Sciences 2024?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "In which city was ICICS 2024 held?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who won the PUP Hackathon?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What did the other 9 finalists build at UtHack ang Puhunan?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which company rents out the one server running the 20 services?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many hot leads did the LinkedIn engagement tracker send to sales last week?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which paid subscription did the LinkedIn tracker replace?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What was the monthly price of the replaced subscription?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which 20 business tools can the AI agents reach through one door?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is Gemini cheaper than Claude for drafting replies?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I set up pgvector on Supabase?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What salary does the AI and full stack developer role pay?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What stipend did the Test engineer intern get at Microchip?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who was Charles's thesis adviser for the BS Electronics Engineering?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many students graduated alongside him at Sto. Tomas?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How much does the Lead research spreadsheet cost?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many emails go out of the 7,643 mailboxes per day?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who checked the 258 replies by hand?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How long did it take to hand-check 258 replies?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the open rate of the agency's cold emails?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Is Python faster than TypeScript for the Postgres jobs?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which is better, Next.js or FastAPI?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Would he switch to DeepSeek if Gemini got pricier?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What would happen if all 38 scheduled background jobs failed?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I build my own AI chief of staff on Slack?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How do I run the Server status in plain words page on my laptop?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many people use the Slack workspace of the AI back office?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How old is Charles?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is Charles's phone number?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many followers does Charles have on LinkedIn?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which high school did Charles attend before PUP?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many quiz bees did the Quizzers' chairman run?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Who gives out the Accreditation Service award?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How much was the prize for the 10 finalists?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "When was UtHack ang Puhunan held?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What would the cost per 1,000 replies be with Claude only?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Does the $1 per 1,000 replies include Postgres hosting?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which version of Next.js does the ops dashboard use?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How fast does the chief of staff answer a Slack request?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the AI chief of staff's name?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many records does each of the 7 clients have?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How big was the score gap between emails with memory and without?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many of the 62,094 scored people were hot?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How much does the Sage device cost to build?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which crops does the Sage advisor support?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which microcontroller model did he test at Microchip?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "What is the capital of the Philippines?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many hours a week does Charles work?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "How many stars does Charles's GitHub have?",
+  "kind": "offtopic",
+  "expect": []
+ },
+ {
+  "q": "Which project handles 7,643 mailboxes?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "Where did the 62,094 people get scored?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "Which project had a blind test with three judges?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "Which project was accuracy measured on 258 replies for?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "Which gadget picks how much fertilizer to apply?",
+  "kind": "rephrase",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ },
+ {
+  "q": "Which device listens instead of using cameras in the dark?",
+  "kind": "rephrase",
+  "expect": [
+   "SASSy: a security system that listens"
+  ]
+ },
+ {
+  "q": "What is Charles's class rank in his degree?",
+  "kind": "rephrase",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Where does Charles work now?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and full stack developer"
+  ]
+ },
+ {
+  "q": "Which skill group lists Cloudflare Workers?",
+  "kind": "rephrase",
+  "expect": [
+   "Data and infrastructure"
+  ]
+ },
+ {
+  "q": "Does he know C++?",
+  "kind": "rephrase",
+  "expect": [
+   "Hardware and embedded"
+  ]
+ },
+ {
+  "q": "Which page tells non-technical managers whether the latest update landed?",
+  "kind": "rephrase",
+  "expect": [
+   "Server status in plain words"
+  ]
+ },
+ {
+  "q": "Which app lets AI agents use over 20 tools through a single connection?",
+  "kind": "rephrase",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "Which desktop app has a prompt in each column?",
+  "kind": "rephrase",
+  "expect": [
+   "Lead research spreadsheet"
+  ]
+ },
+ {
+  "q": "Which project ran for 10 months?",
+  "kind": "rephrase",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "Which project has 110 pages?",
+  "kind": "rephrase",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "How many department leads sit under the chief of staff?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "Which competition was he a national finalist in?",
+  "kind": "rephrase",
+  "expect": [
+   "PUP Hackathon \"UtHack ang Puhunan\": national finalist"
+  ]
+ },
+ {
+  "q": "Is he any good with React?",
+  "kind": "rephrase",
+  "expect": [
+   "Web and apps"
+  ]
+ },
+ {
+  "q": "Which skill group includes PyTorch?",
+  "kind": "rephrase",
+  "expect": [
+   "AI and machine learning"
+  ]
+ },
+ {
+  "q": "Where is Charles based?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "What did he do with the all-zeros test sequences?",
+  "kind": "rephrase",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "Which project replaced a paid subscription?",
+  "kind": "rephrase",
+  "expect": [
+   "LinkedIn engagement tracker"
+  ]
+ },
+ {
+  "q": "Which project has 7 clients live with 5,865 linked records?",
+  "kind": "rephrase",
+  "expect": [
+   "A shared memory for AI agents"
+  ]
+ },
+ {
+  "q": "Which project runs about 20 services on one rented server?",
+  "kind": "rephrase",
+  "expect": [
+   "An AI back office that works out of Slack"
+  ]
+ },
+ {
+  "q": "Hwo do I contcat him?",
+  "kind": "typo",
+  "expect": [
+   "Contact"
+  ]
+ },
+ {
+  "q": "Waht did he do at Microchp?",
+  "kind": "typo",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "Whats the Quizzers chairmn thing?",
+  "kind": "typo",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Whre was his research publshed in IEEE?",
+  "kind": "typo",
+  "expect": [
+   "Sage: a portable fertilizer advisor",
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Hwo much is the sorting acuracy now?",
+  "kind": "typo",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "Whcih intern job was in 2023?",
+  "kind": "typo",
+  "expect": [
+   "Test engineer intern"
+  ]
+ },
+ {
+  "q": "What was his GPA?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "What is the name of the agency he works for?",
+  "kind": "addressed",
+  "expect": [
+   "AI and full stack developer",
+   "Work"
+  ]
+ },
+ {
+  "q": "Can I see the code for the cold email AI?",
+  "kind": "addressed",
+  "expect": [
+   "Work",
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "Which companies were his clients?",
+  "kind": "addressed",
+  "expect": [
+   "Work"
+  ]
+ },
+ {
+  "q": "Did he graduate with honors?",
+  "kind": "addressed",
+  "expect": [
+   "BS Electronics Engineering"
+  ]
+ },
+ {
+  "q": "Is the AI Ops Desk just a recording?",
+  "kind": "addressed",
+  "expect": [
+   "AI ops desk"
+  ]
+ },
+ {
+  "q": "Does a person check the drafts before they go out?",
+  "kind": "addressed",
+  "expect": [
+   "AI that drafts replies to cold emails"
+  ]
+ },
+ {
+  "q": "Can the AI agents change things in my tools without approval?",
+  "kind": "addressed",
+  "expect": [
+   "One door to every tool for AI agents"
+  ]
+ },
+ {
+  "q": "Can clients edit data in the portal?",
+  "kind": "addressed",
+  "expect": [
+   "Ops dashboard with a client portal"
+  ]
+ },
+ {
+  "q": "Where can I see the code for the Sage device?",
+  "kind": "addressed",
+  "expect": [
+   "Sage: a portable fertilizer advisor"
+  ]
+ }
+]
