@@ -92,6 +92,157 @@
     .skills dd { color: var(--ink); }
     .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; margin-top: 128px; padding-top: 32px; border-top: 1px solid var(--rule); }
 
+    /* below the hero: every system drawn as its wiring. Nodes and traces for how it works, countable marks for every number */
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .flow, .data { margin-top: 28px; }
+    .flow { display: flex; align-items: stretch; }
+    .node { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 14px; line-height: 1.35; }
+    .node .i { color: var(--red); }
+    .node small { color: var(--muted); font-size: 12px; margin-top: -4px; }
+    .wire { position: relative; flex: 0 0 26px; align-self: center; height: 1px; background: var(--line-strong); }
+    .wire::after { content: ""; position: absolute; left: 0; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--red); box-shadow: 0 0 6px 1px var(--red); opacity: 0; }
+    .data { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; }
+    .panel.wide { grid-column: 1 / -1; }
+    .k { font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .bars { display: grid; gap: 8px; }
+    .bar { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+    .bar b { color: var(--heading); font-variant-numeric: tabular-nums; text-align: right; }
+    .bar i, .axis { position: relative; height: 10px; border-radius: 2px; background: var(--line); overflow: hidden; }
+    .bar i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--grey); transform-origin: left; }
+    .bar.hot i::after { background: var(--red); }
+    .axis { height: auto; overflow: visible; background: none; display: flex; justify-content: space-between; margin: -4px 64px 0; font-size: 12px; color: var(--muted); }
+    /* one dot per thing counted: full rows in ::before, the last partial row in ::after */
+    .cg { --s: 10px; --c: var(--red); position: relative; display: block; width: calc(var(--cols) * var(--s)); height: calc(var(--rows) * var(--s)); }
+    .cg::before, .cg::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--full) * var(--s)); background: radial-gradient(circle, var(--c) 0 calc(var(--s) * var(--dot, .3)), transparent calc(var(--s) * var(--dot, .3) + .6px)) 0 0 / var(--s) var(--s); }
+    .cg::after { top: calc(var(--full) * var(--s)); width: calc(var(--rem) * var(--s)); height: var(--s); }
+    .cg.dim { --c: rgb(251 44 54 / .75); }
+    .cg.fine { --c: var(--red); --dot: .22; }
+    .pips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pips i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); }
+    .pips i.on { border-color: var(--red); background: var(--accent-soft); }
+    .pips i.on::after { content: ""; width: 8px; height: 4px; margin-top: -3px; border: solid var(--red); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+    .live-frame .chrome { display: flex; align-items: center; gap: 7px; padding: 10px 14px; border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
+    .chrome i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+    .chrome span { margin-left: 10px; padding: 3px 12px; border-radius: 4px; background: var(--raised); }
+    .chrome .live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; color: var(--ok); }
+    .chrome .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .case li:has(> .i)::before { display: none; }
+    .case li > .i { color: var(--red); margin-top: 3px; }
+
+    /* also built, awards: a bento of different tiles; each draws its own idea */
+    .bento { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+    .bento > div { grid-column: span 3; display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); transition: border-color .3s, transform .3s cubic-bezier(.2, .8, .2, 1); }
+    .bento > div:hover { border-color: var(--accent-line); transform: translateY(-3px); }
+    .bento > .w4 { grid-column: span 4; } .bento > .w2 { grid-column: span 2; }
+    .bento dt { display: flex; align-items: center; gap: 12px; font-size: 19px; }
+    .bento dt .i { width: 26px; height: 26px; color: var(--red); }
+    .bento dd { flex: 1; display: flex; flex-direction: column; gap: 22px; max-width: none; }
+    .viz { margin-top: auto; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 28px; font-size: 12px; color: var(--muted); }
+    .viz [data-l]::after { content: attr(data-l); }
+    .heat { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; }
+    .heat i { display: flex; align-items: center; gap: 10px; }
+    .heat i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--line-strong)); }
+    .door { align-items: center; gap: 10px; }
+    .door .ln { width: 22px; height: 1px; background: var(--line-strong); }
+    .door .i { width: 28px; height: 28px; color: var(--heading); }
+    .sheet { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 3px; width: 100%; }
+    .sheet i { height: 14px; border-radius: 2px; background: var(--raised); }
+    .sheet i:nth-child(4n+1) { background: var(--control); }
+    .sheet .f { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+    .status { display: grid; gap: 8px; }
+    .status i { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); }
+    .status i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+    .viz .yr::after { font: 400 64px/.85 var(--display); color: var(--heading); }
+    .viz i { font-style: normal; white-space: nowrap; }
+
+    /* experience: one rail, newest first */
+    .timeline { position: relative; border-top: 0; }
+    .timeline::before { content: ""; position: absolute; left: 21px; top: 56px; bottom: 56px; width: 1px; background: linear-gradient(var(--red), var(--line-strong)); }
+    .timeline .case { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 32px; border-bottom: 0; }
+    .tl-node { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--red); background: var(--canvas); color: var(--red); }
+    .tl-node .i { width: 22px; height: 22px; }
+    .timeline .case:first-child .tl-node { box-shadow: 0 0 0 6px var(--accent-soft); }
+
+    /* research: two devices side by side, each drawn as a schematic */
+    .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; border-top: 0; }
+    .duo .case { display: flex; flex-direction: column; gap: 16px; padding: 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+    .duo .case h3 { font-size: clamp(44px, 4vw, 60px); }
+    .sch { width: 100%; height: auto; margin-bottom: 8px; border-radius: 6px; background: var(--canvas); border: 1px solid var(--line); }
+    .sch .t { font: 600 10px var(--font); letter-spacing: .1em; fill: var(--muted); }
+    .sch .i { width: 32px; height: 32px; }
+    .sch .ri { color: var(--red); } .sch .hi { color: var(--heading); }
+    .sch .r { stroke: var(--red); } .sch .g { stroke: var(--line-strong); } .sch .h { fill: var(--heading); }
+    .sch .w rect { fill: var(--red); transform-box: fill-box; transform-origin: center; }
+
+    /* education: the rank as a mark */
+    .rank { display: flex; align-items: flex-end; gap: 14px; margin-top: 28px; }
+    .rank b { font: 400 140px/.75 var(--display); color: var(--red); }
+    .rank .i { width: 32px; height: 32px; color: var(--red); margin-bottom: 6px; }
+    .rank span { font-size: 13px; line-height: 1.4; color: var(--muted); padding-bottom: 6px; }
+
+    /* skills: each tool a chip; the separators stay in the text for readers and the ask box */
+    .skills > div { grid-column: span 3; }
+    .chips { flex-direction: row !important; flex-wrap: wrap; gap: 8px !important; align-content: flex-start; }
+    .chips .c { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 14px; line-height: 1.3; color: var(--text); transition: border-color .2s, color .2s; }
+    .chips .c:hover { border-color: var(--red); color: var(--heading); }
+    .chips .x { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* footer: the one thing to do next */
+    .foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 32px; padding: 64px 0 56px; }
+    .cta { font-size: clamp(72px, 10vw, 150px); line-height: .85; margin: 0; color: var(--heading); }
+    .foot .tag { grid-row: 2; }
+    .foot .links { grid-row: 1 / 3; grid-column: 2; flex-direction: column; gap: 10px; }
+    .foot .links a { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border: 1px solid var(--line-strong); border-radius: 6px; transition: border-color .2s, background .2s, transform .2s; }
+    .foot .links a:first-child { border-color: var(--red); background: var(--accent-soft); }
+    .foot .links a:hover, .foot .links a:focus-visible { border-color: var(--red); transform: translateX(4px); text-decoration: none; }
+
+    /* the one authored moment: when a system scrolls in, a signal runs its traces and its numbers fill */
+    @media (prefers-reduced-motion: no-preference) {
+      .in .wire::after { animation: sig .5s cubic-bezier(.2, .8, .2, 1) var(--d) both; }
+      .in .node { animation: lit 1.2s ease-out var(--d) both; }
+      .flow > :nth-child(1) { --d: .2s; } .flow > :nth-child(2) { --d: .35s; } .flow > :nth-child(3) { --d: .55s; } .flow > :nth-child(4) { --d: .7s; }
+      .flow > :nth-child(5) { --d: .9s; } .flow > :nth-child(6) { --d: 1.05s; } .flow > :nth-child(7) { --d: 1.25s; }
+      .bar i::after { transition: transform 1.1s cubic-bezier(.16, 1, .3, 1) .5s; }
+      .cg::before, .cg::after { transition: clip-path 1.4s cubic-bezier(.16, 1, .3, 1) .4s; }
+      .js .reveal:not(.in) .bar i::after { transform: scaleX(0); }
+      .js .reveal:not(.in) .cg::before, .js .reveal:not(.in) .cg::after { clip-path: inset(0 0 100% 0); }
+      .cg::before, .cg::after { clip-path: inset(0); }
+      .in .sheet .f { animation: fill .35s ease-out calc(var(--k) * .12s + .4s) both; }
+      .in .sch .w rect { animation: wave 1.1s ease-in-out infinite alternate; }
+      .sch .w rect:nth-child(2n) { animation-delay: -.4s; } .sch .w rect:nth-child(3n) { animation-delay: -.8s; }
+    }
+    @media (prefers-reduced-motion: reduce) { .bento > div:hover, .foot .links a:hover { transform: none; } }
+    @keyframes sig { 0% { opacity: 1; transform: translateX(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(21px); } }
+    @keyframes sigv { 0% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(11px); } }
+    @keyframes lit { 0%, 30% { border-color: var(--red); } }
+    @keyframes fill { from { opacity: 0; transform: scaleX(.3); } }
+    @keyframes wave { from { transform: scaleY(.35); } }
+
+    @media (max-width: 1100px) {
+      .bento > div, .bento > .w4, .bento > .w2, .skills > div { grid-column: span 3; }
+      .duo { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .timeline .case { grid-template-columns: 44px minmax(0, 1fr); }
+      .timeline .case > :last-child { grid-column: 2; }
+      .foot { grid-template-columns: minmax(0, 1fr); }
+      .foot .links { grid-row: auto; grid-column: 1; }
+    }
+    @media (max-width: 640px) {
+      .flow { flex-direction: column; }
+      .node { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 14px; }
+      .node small { flex-basis: 100%; margin: -6px 0 0 30px; }
+      .wire { flex: 0 0 14px; width: 1px; height: auto; align-self: flex-start; margin-left: 24px; }
+      .wire::after { left: -2px; }
+      .in .wire::after { animation-name: sigv; }
+      .bento { grid-template-columns: minmax(0, 1fr); }
+      .bento > div, .bento > .w4, .bento > .w2, .skills > div { grid-column: auto; padding: 20px; }
+      .duo .case { padding: 20px; }
+      .rank b { font-size: 110px; }
+    }
+
     .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }
     .js .reveal.in { opacity: 1; transform: none; }
 
@@ -174,6 +325,7 @@
     </section>
 
     <section class="work" id="work" aria-labelledby="work-h">
+      <svg class="sprite" aria-hidden="true"><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15v4M17 17h4"/></symbol><symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol><symbol id="i-ucheck" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6 1.4 0 2.6.4 3.6 1.2"/><path d="m15 17 2 2 4-4"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.5M18 14c2 .6 3 2.4 3 5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v1M15 13v1M2 13v3M22 13v3"/></symbol><symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol><symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol><symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19l8-8"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9.5 18h5"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol><symbol id="i-stage" viewBox="0 0 24 24"><path d="M3 4h18M4 4v11h16V4M12 15v5M8 20h8"/><path d="m8 11 3-3 2 2 3-3"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></symbol><symbol id="i-badge" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></symbol><symbol id="i-browser" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-7M12 13a3 3 0 0 1 6 0v4"/></symbol><symbol id="i-gh" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5-2.6-.5-5.4-.5-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.9 1.7-.2.6-.2 1.2-.1 1.8v4"/><path d="M9 18c-4.5 2-5-2-7-2"/></symbol></svg>
       <h2 class="bebas big" id="work-h" aria-label="Work"><span class="hl" aria-hidden="true">W</span><span class="hl" aria-hidden="true">O</span><span class="hl" aria-hidden="true">R</span><span class="hl" aria-hidden="true">K</span></h2>
       <p class="lead">For the last year I built the systems that run an outbound sales agency. That work was for employers and clients, so names are left out and the code is private. Every number below comes from the project's own records.</p>
 
@@ -188,11 +340,11 @@
           <a href="https://github.com/charlesdr13/ai-ops-desk" target="_blank" rel="noopener">Read the code</a>
         </div>
       </div>
-      <div class="live-frame reveal"><iframe src="/app.html" title="AI ops desk, the full app, live" loading="lazy"></iframe></div>
+      <div class="live-frame reveal"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>/app.html</span><span class="live">Live</span></div><iframe src="/app.html" title="AI ops desk, the full app, live" loading="lazy"></iframe></div>
 
       <div class="cases">
         <article class="case reveal">
-          <div><h3 class="bebas">AI that drafts replies to cold emails</h3><p class="when">10 months · Jan to Nov 2026</p></div>
+          <div><h3 class="bebas">AI that drafts replies to cold emails</h3><p class="when">10 months · Jan to Nov 2026</p><div class="flow" aria-hidden="true"><span class="node"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>A reply comes in</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg>AI reads it<small>answer, skip or pass to a person</small></span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>Drafts the answer</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-ucheck"/></svg>A person approves</span></div></div>
           <div>
             <p>Every reply to an outbound agency's cold emails is read by AI. It decides whether to answer it, skip it (an out-of-office, a hard no) or pass it to a person, then drafts the answer. A person approves each draft before it goes out.</p>
             <ul>
@@ -201,10 +353,11 @@
               <li><span>Feeds a shared reply inbox the team uses across <b>37 client accounts</b>.</span></li>
             </ul>
             <p class="stack">Python, Trigger.dev, Gemini and Claude, Next.js, Postgres</p>
+            <div class="data" aria-hidden="true"><div class="panel wide"><div class="bars"><span class="bar"><span>Before</span><i style="--v:47.5%"></i><b>89.5%</b></span><span class="bar hot"><span>After</span><i style="--v:78.5%"></i><b>95.7%</b></span><span class="axis"><span>80%</span><span>100%</span></span></div><span class="k">Sorting accuracy, 258 replies checked by hand</span></div><div class="panel"><span class="cg dim" style="--cols:31;--rows:33;--full:32;--rem:8;--s:5px"></span><span class="k">1,000 replies, about $1</span></div><div class="panel"><span class="cg " style="--cols:10;--rows:4;--full:3;--rem:7;--s:14px"></span><span class="k">37 client accounts, one shared inbox</span></div></div>
           </div>
         </article>
         <article class="case reveal">
-          <div><h3 class="bebas">An AI back office that works out of Slack</h3><p class="when">7 months · live since Apr 2026</p></div>
+          <div><h3 class="bebas">An AI back office that works out of Slack</h3><p class="when">7 months · live since Apr 2026</p><div class="flow" aria-hidden="true"><span class="node"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Slack, Telegram or the task board</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-crown"/></svg>AI chief of staff</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg>The right department<small>health checks, copy, code, spend</small></span></div></div>
           <div>
             <p>A team of AI staff for the agency's founders and ops team. One AI chief of staff takes requests from Slack, Telegram or the task board and hands each one to the right department, from campaign health checks to copywriting, code changes and spend tracking.</p>
             <ul>
@@ -212,10 +365,11 @@
               <li><span>About <b>20 services</b> running on one rented server.</span></li>
             </ul>
             <p class="stack">TypeScript, Postgres, Docker, Slack and Telegram bots</p>
+            <div class="data" aria-hidden="true"><div class="panel"><svg class="org" viewBox="0 0 200 74" aria-hidden="true"><path d="M100 18v14M20 32h160M20 32v12M60 32v12M100 32v12M140 32v12M180 32v12" stroke="var(--line-strong)" fill="none"/><circle cx="100" cy="11" r="9" fill="var(--red)"/><circle cx="20" cy="54" r="8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="60" cy="54" r="8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="100" cy="54" r="8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="140" cy="54" r="8" fill="none" stroke="var(--muted)" stroke-width="1.5"/><circle cx="180" cy="54" r="8" fill="none" stroke="var(--muted)" stroke-width="1.5"/></svg><span class="k">1 chief of staff, 5 department leads</span></div><div class="panel"><span class="cg " style="--cols:10;--rows:2;--full:2;--rem:0;--s:14px"></span><span class="k">About 20 services, one server</span></div></div>
           </div>
         </article>
         <article class="case reveal">
-          <div><h3 class="bebas">Ops dashboard with a client portal</h3><p class="when">12 months · live since Dec 2025</p></div>
+          <div><h3 class="bebas">Ops dashboard with a client portal</h3><p class="when">12 months · live since Dec 2025</p><div class="flow" aria-hidden="true"><span class="node"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Inboxes, domains, campaigns</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>The daily control room</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg>Read-only client portal<small>replies, meetings, pipeline</small></span></div></div>
           <div>
             <p>The agency's daily control room: sending inboxes, domains, campaigns, deliverability, invoices and an AI reply assistant. Clients get a read-only portal with their own replies, meetings and pipeline.</p>
             <ul>
@@ -223,10 +377,11 @@
               <li><span>One page alone tracks <b>7,643 mailboxes</b>.</span></li>
             </ul>
             <p class="stack">Next.js, TypeScript, Supabase, Trigger.dev</p>
+            <div class="data" aria-hidden="true"><div class="panel"><span class="cg " style="--cols:22;--rows:5;--full:5;--rem:0;--s:7px"></span><span class="k">110 pages</span></div><div class="panel"><span class="cg dim" style="--cols:19;--rows:2;--full:2;--rem:0;--s:8px"></span><span class="k">38 scheduled background jobs</span></div><div class="panel wide"><span class="cg fine" style="--cols:90;--rows:85;--full:84;--rem:83;--s:3px"></span><span class="k">7,643 mailboxes on one page, one dot each</span></div></div>
           </div>
         </article>
         <article class="case reveal">
-          <div><h3 class="bebas">A shared memory for AI agents</h3><p class="when">7 months · live since May 2026</p></div>
+          <div><h3 class="bebas">A shared memory for AI agents</h3><p class="when">7 months · live since May 2026</p><div class="flow" aria-hidden="true"><span class="node"><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg>An AI agent is about to write</span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Asks the memory<small>what worked for this client?</small></span><span class="wire"></span><span class="node"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>That client's own walled-off section</span></div></div>
           <div>
             <p>Before an AI agent writes for a client, it asks this memory what has already worked for that client. Each client's knowledge sits in its own walled-off section.</p>
             <ul>
@@ -234,21 +389,23 @@
               <li><span>In a blind test with three judges, emails written with the memory scored higher for <b>2 of 3 clients</b>.</span></li>
             </ul>
             <p class="stack">Postgres with pgvector, TypeScript, MCP</p>
+            <div class="data" aria-hidden="true"><div class="panel"><span class="cg " style="--cols:7;--rows:1;--full:1;--rem:0;--s:18px"></span><span class="k">7 clients live</span></div><div class="panel"><span class="pips"><i class="on"></i><i class="on"></i><i></i></span><span class="k">Scored higher for 2 of 3 clients</span></div><div class="panel wide"><span class="cg fine" style="--cols:90;--rows:66;--full:65;--rem:15;--s:3px"></span><span class="k">5,865 linked records</span></div></div>
           </div>
         </article>
       </div>
 
       <h2 class="bebas big also-h" aria-label="Also built">ALSO BUILT</h2>
-      <dl class="also reveal">
-        <div><dt>LinkedIn engagement tracker</dt><dd>Watches chosen people's posts, scores everyone who likes or comments as hot, warm or cold, and sends the hot ones to sales. It replaced a paid subscription and has scored 62,094 people.</dd></div>
-        <div><dt>One door to every tool for AI agents</dt><dd>Lets AI agents use more than 20 business tools through a single connection. Reading is open; every change waits for a person to approve it.</dd></div>
-        <div><dt>Lead research spreadsheet</dt><dd>A desktop app where each column is an AI prompt or a web lookup, so a list of companies fills itself in. Runs on Windows, Mac and Linux.</dd></div>
-        <div><dt>Server status in plain words</dt><dd>One page that tells non-technical managers whether anything is broken and whether the latest update landed, without opening a terminal.</dd></div>
+      <dl class="also bento reveal">
+        <div class="w4"><dt><svg class="i" aria-hidden="true"><use href="#i-target"/></svg>LinkedIn engagement tracker</dt><dd>Watches chosen people's posts, scores everyone who likes or comments as hot, warm or cold, and sends the hot ones to sales. It replaced a paid subscription and has scored 62,094 people.<span class="viz" aria-hidden="true"><span class="yr" data-l="62,094"></span><span class="heat"><i style="--c:var(--red)" data-l="hot, sent to sales"></i><i style="--c:var(--accent-line)" data-l="warm"></i><i data-l="cold"></i></span></span></dd></div>
+        <div class="w2"><dt><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg>One door to every tool for AI agents</dt><dd>Lets AI agents use more than 20 business tools through a single connection. Reading is open; every change waits for a person to approve it.<span class="viz door" aria-hidden="true"><span class="cg " style="--cols:5;--rows:4;--full:4;--rem:0;--s:10px"></span><span data-l="more than 20"></span><span class="ln"></span><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span class="ln"></span><svg class="i" aria-hidden="true"><use href="#i-bot"/></svg></span></dd></div>
+        <div class="w2"><dt><svg class="i" aria-hidden="true"><use href="#i-table"/></svg>Lead research spreadsheet</dt><dd>A desktop app where each column is an AI prompt or a web lookup, so a list of companies fills itself in. Runs on Windows, Mac and Linux.<span class="viz" aria-hidden="true"><span class="sheet"><i></i><i class="f" style="--k:1"></i><i class="f" style="--k:2"></i><i class="f" style="--k:3"></i><i></i><i class="f" style="--k:5"></i><i class="f" style="--k:6"></i><i class="f" style="--k:7"></i><i></i><i class="f" style="--k:9"></i><i class="f" style="--k:10"></i><i class="f" style="--k:11"></i><i></i><i class="f" style="--k:13"></i><i class="f" style="--k:14"></i><i class="f" style="--k:15"></i></span></span></dd></div>
+        <div class="w4"><dt><svg class="i" aria-hidden="true"><use href="#i-pulse"/></svg>Server status in plain words</dt><dd>One page that tells non-technical managers whether anything is broken and whether the latest update landed, without opening a terminal.<span class="viz status" aria-hidden="true"><i data-l="Is anything broken?"></i><i data-l="Did the latest update land?"></i></span></dd></div>
       </dl>
 
       <h2 class="bebas sec-h" aria-label="Experience">EXPERIENCE</h2>
-      <div class="cases">
+      <div class="cases timeline">
         <article class="case reveal">
+          <span class="tl-node" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg></span>
           <div><h3 class="bebas">AI and full stack developer</h3><p class="when">Dec 2025 to now · an outbound sales agency</p></div>
           <div>
             <p>I build and run the systems behind the agency: the AI that drafts replies to its cold emails, its ops dashboard and client portal, and a team of AI agents that works out of Slack. The details are under Work above.</p>
@@ -256,20 +413,22 @@
           </div>
         </article>
         <article class="case reveal">
+          <span class="tl-node" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg></span>
           <div><h3 class="bebas">Test engineer intern</h3><p class="when">Aug to Oct 2023 · Microchip Technology · 16-bit microcontrollers</p></div>
           <div>
             <ul>
-              <li><span>Wrote and debugged test scripts and sequences (all-zeros and randomized) using the chips' test modes.</span></li>
-              <li><span>Ran microcontroller tests with those programs to collect data.</span></li>
-              <li><span>Analyzed the data and presented it to management.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Wrote and debugged test scripts and sequences (all-zeros and randomized) using the chips' test modes.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Ran microcontroller tests with those programs to collect data.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Analyzed the data and presented it to management.</span></li>
             </ul>
           </div>
         </article>
       </div>
 
       <h2 class="bebas sec-h" aria-label="Research">RESEARCH</h2>
-      <div class="cases">
+      <div class="cases duo">
         <article class="case reveal">
+          <svg class="sch" viewBox="-14 0 388 100" aria-hidden="true"><svg x="30" y="28" width="32" height="32" viewBox="0 0 24 24" class="i ri"><use href="#i-leaf"/></svg><text class="t" x="46" y="86" text-anchor="middle">CROP + SOIL</text><path class="g" d="M86 44h50M224 44h50" stroke-dasharray="3 4" fill="none"/><rect class="r" x="136" y="20" width="88" height="48" rx="6" fill="none"/><text class="t h" x="180" y="49" text-anchor="middle">CATBOOST</text><svg x="298" y="28" width="32" height="32" viewBox="0 0 24 24" class="i hi"><use href="#i-doc"/></svg><text class="t" x="314" y="86" text-anchor="middle">SOURCE + RATE</text></svg>
           <div><h3 class="bebas">Sage: a portable fertilizer advisor</h3><p class="when">College research · published in IEEE</p></div>
           <div>
             <p>A portable device that tells a farmer which fertilizer to use and how much, from crop and soil data, using a CatBoost model. We designed it as the first device to recommend both the fertilizer source and the rate.</p>
@@ -278,6 +437,7 @@
           </div>
         </article>
         <article class="case reveal">
+          <svg class="sch" viewBox="-14 0 388 100" aria-hidden="true"><g class="w"><rect x="18" y="39.0" width="3" height="10" rx="1.5"/><rect x="25" y="33.0" width="3" height="22" rx="1.5"/><rect x="32" y="27.0" width="3" height="34" rx="1.5"/><rect x="39" y="36.0" width="3" height="16" rx="1.5"/><rect x="46" y="30.0" width="3" height="28" rx="1.5"/><rect x="53" y="24.0" width="3" height="40" rx="1.5"/><rect x="60" y="35.0" width="3" height="18" rx="1.5"/><rect x="67" y="40.0" width="3" height="8" rx="1.5"/></g><text class="t" x="46" y="86" text-anchor="middle">SOUND</text><path class="g" d="M86 44h50M224 44h50" stroke-dasharray="3 4" fill="none"/><rect class="r" x="136" y="20" width="88" height="48" rx="6" fill="none"/><text class="t h" x="180" y="49" text-anchor="middle">CNN</text><svg x="298" y="28" width="32" height="32" viewBox="0 0 24 24" class="i hi"><use href="#i-chat"/></svg><text class="t" x="314" y="86" text-anchor="middle">ALERT</text></svg>
           <div><h3 class="bebas">SASSy: a security system that listens</h3><p class="when">College research</p></div>
           <div>
             <p>Cameras see little in the dark, so this device listens instead. A convolutional neural network recognises sounds of trouble and sends a message alert.</p>
@@ -289,35 +449,36 @@
       <h2 class="bebas sec-h" aria-label="Education">EDUCATION</h2>
       <div class="cases">
         <article class="case reveal">
-          <div><h3 class="bebas">BS Electronics Engineering</h3><p class="when">Polytechnic University of the Philippines · Sto. Tomas</p></div>
+          <div><h3 class="bebas">BS Electronics Engineering</h3><p class="when">Polytechnic University of the Philippines · Sto. Tomas</p><div class="rank" aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-cap"/></svg><b>2</b><span>Rank, cum laude</span></div></div>
           <div>
             <p><b>Cum laude, rank 2.</b></p>
             <ul>
-              <li><span>Quizzers' chairman, Organization of Electronics Engineering Students.</span></li>
-              <li><span>Accreditation Service Awardee.</span></li>
-              <li><span>Research on the Sage fertilizer device, published in IEEE.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-users"/></svg><span>Quizzers' chairman, Organization of Electronics Engineering Students.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-badge"/></svg><span>Accreditation Service Awardee.</span></li>
+              <li><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg><span>Research on the Sage fertilizer device, published in IEEE.</span></li>
             </ul>
           </div>
         </article>
       </div>
 
       <h2 class="bebas sec-h" aria-label="Awards">AWARDS</h2>
-      <dl class="also reveal">
-        <div><dt>PUP Hackathon "UtHack ang Puhunan": national finalist</dt><dd>One of the 10 finalists in a national hackathon.</dd></div>
-        <div><dt>Author at ICICS 2024</dt><dd>Wrote and presented research on a machine learning device for farming at the International Conference on Informatics and Computational Sciences.</dd></div>
+      <dl class="also bento reveal">
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-trophy"/></svg>PUP Hackathon "UtHack ang Puhunan": national finalist</dt><dd>One of the 10 finalists in a national hackathon.<span class="viz" aria-hidden="true"><span class="pips"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span></dd></div>
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-stage"/></svg>Author at ICICS 2024</dt><dd>Wrote and presented research on a machine learning device for farming at the International Conference on Informatics and Computational Sciences.<span class="viz" aria-hidden="true"><span class="yr" data-l="2024"></span></span></dd></div>
       </dl>
 
       <h2 class="bebas sec-h" aria-label="Skills">SKILLS</h2>
-      <dl class="also skills reveal">
-        <div><dt>AI and machine learning</dt><dd>Python, PyTorch, TensorFlow and Keras, CatBoost, and AI agents on Claude, Gemini and DeepSeek.</dd></div>
-        <div><dt>Web and apps</dt><dd>TypeScript, JavaScript, React, Next.js, Node.js, FastAPI, HTML, CSS and Sass.</dd></div>
-        <div><dt>Data and infrastructure</dt><dd>Postgres with pgvector, Supabase, SQL, Docker, Trigger.dev and Cloudflare Workers.</dd></div>
-        <div><dt>Hardware and embedded</dt><dd>C++, microcontroller testing, and sensor devices that run machine learning on the device.</dd></div>
+      <dl class="also bento skills reveal">
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg>AI and machine learning</dt><dd class="chips"><span class="c">Python</span><span class="x">, </span><span class="c">PyTorch</span><span class="x">, </span><span class="c">TensorFlow</span><span class="x"> and </span><span class="c">Keras</span><span class="x">, </span><span class="c">CatBoost</span><span class="x">, and </span><span class="c">AI agents on Claude</span><span class="x">, </span><span class="c">Gemini</span><span class="x"> and </span><span class="c">DeepSeek</span><span class="x">.</span></dd></div>
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-browser"/></svg>Web and apps</dt><dd class="chips"><span class="c">TypeScript</span><span class="x">, </span><span class="c">JavaScript</span><span class="x">, </span><span class="c">React</span><span class="x">, </span><span class="c">Next.js</span><span class="x">, </span><span class="c">Node.js</span><span class="x">, </span><span class="c">FastAPI</span><span class="x">, </span><span class="c">HTML</span><span class="x">, </span><span class="c">CSS</span><span class="x"> and </span><span class="c">Sass</span><span class="x">.</span></dd></div>
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-db"/></svg>Data and infrastructure</dt><dd class="chips"><span class="c">Postgres with pgvector</span><span class="x">, </span><span class="c">Supabase</span><span class="x">, </span><span class="c">SQL</span><span class="x">, </span><span class="c">Docker</span><span class="x">, </span><span class="c">Trigger.dev</span><span class="x"> and </span><span class="c">Cloudflare Workers</span><span class="x">.</span></dd></div>
+        <div><dt><svg class="i" aria-hidden="true"><use href="#i-chip"/></svg>Hardware and embedded</dt><dd class="chips"><span class="c">C++</span><span class="x">, </span><span class="c">microcontroller testing</span><span class="x">, and </span><span class="c">sensor devices that run machine learning on the device</span><span class="x">.</span></dd></div>
       </dl>
 
       <footer class="foot">
+        <p class="bebas cta">Got work for an AI?</p>
         <p class="tag">CHARLES<br><span>DEL ROSARIO</span></p>
-        <div class="links"><a href="mailto:charlesadriel.delrosario@gmail.com">Email me</a><a href="https://www.linkedin.com/in/charlesadrieldelrosario/" target="_blank" rel="noopener">Hire me on LinkedIn</a><a href="https://github.com/charlesdr13" target="_blank" rel="noopener">GitHub</a></div>
+        <div class="links"><a href="mailto:charlesadriel.delrosario@gmail.com"><svg class="i" aria-hidden="true"><use href="#i-mail"/></svg>Email me</a><a href="https://www.linkedin.com/in/charlesadrieldelrosario/" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-in"/></svg>Hire me on LinkedIn</a><a href="https://github.com/charlesdr13" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-gh"/></svg>GitHub</a></div>
       </footer>
     </section>
   </main>
