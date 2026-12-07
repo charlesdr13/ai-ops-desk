@@ -1327,5 +1327,103 @@
   "q": "how tall is he",
   "kind": "offtopic",
   "expect": []
+ },
+ {
+  "q": "does he build scrapers?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "can you scrape Google Maps?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "web scraping experience?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "has he built a crawler?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "scraper for app store reviews",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "do you scrape Clutch or ThomasNet?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "can he pull leads from ad libraries?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "scrapping tools",
+  "kind": "typo",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "what scrapers has he made?",
+  "kind": "rephrase",
+  "expect": [
+   "Scraper pack"
+  ]
+ },
+ {
+  "q": "where in the Philippines is he?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "is he from Calamba?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "does he live in Laguna?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "taga Laguna ba sya",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
+ },
+ {
+  "q": "still in Mandaluyong?",
+  "kind": "rephrase",
+  "expect": [
+   "About"
+  ]
  }
 ]

@@ -15,6 +15,7 @@
     education: "education", aral: "education", eskwela: "education", paaralan: "education", kurso: "education engineering", gpa: "laude rank",
     grade: "laude rank", honor: "laude awards", latin: "laude",
     job: "experience now employer", career: "experience", employ: "experience", employer: "experience agency", company: "experience agency",
+    scraper: "scraper scrap", scrape: "scraper scrap", scraping: "scraper scrap", crawler: "scraper scrap", crawl: "scraper scrap", spider: "scraper scrap", scrapping: "scraper scrap", scrapper: "scraper scrap",
     intern: "intern internship", internship: "intern", experience: "experience", trabaho: "experience", role: "experience now",
     contact: "contact email", reach: "contact email", email: "contact email", mail: "email", hire: "contact hire", message: "contact email",
     touch: "contact", kontak: "contact", kontakin: "contact", makontak: "contact", connect: "contact linkedin", socials: "contact",
@@ -25,8 +26,8 @@
     research: "research", paper: "research ieee", publication: "research ieee published", publish: "published ieee", thesis: "research",
     pananaliksik: "research", conference: "conference icics",
     project: "built work", portfolio: "built work", made: "built", build: "built", gawa: "built", ginawa: "built", proyekto: "built",
-    based: "mandaluyong philippines", live: "mandaluyong philippines", location: "mandaluyong philippines", city: "mandaluyong",
-    country: "philippines", taga: "mandaluyong philippines", nakatira: "mandaluyong philippines", tira: "mandaluyong philippines",
+    based: "calamba laguna philippines", live: "calamba laguna philippines", location: "calamba laguna philippines", city: "calamba laguna", mandaluyong: "calamba laguna philippines",
+    country: "philippines", taga: "calamba laguna philippines", nakatira: "calamba laguna philippines", tira: "calamba laguna philippines",
     who: "about developer", yourself: "about developer", introduce: "about developer", sino: "about developer",
     accuracy: "accuracy", accurate: "accuracy", cost: "costs", price: "costs", cheap: "costs", expensive: "costs", magkano: "costs",
     demo: "live demo desk", try: "live demo", app: "app demo", ml: "machine learning", audio: "sounds listens", sound: "sounds",
@@ -41,7 +42,7 @@
     dilim: "dark", gabi: "dark", tunog: "sounds", ingay: "sounds", magsasaka: "farmer", pataba: "fertilizer", abono: "fertilizer",
     lupa: "soil", pananim: "crop", tanim: "crop", kumpanya: "experience agency", kompanya: "experience agency", opisina: "experience",
     tapos: "education laude", nagtapos: "education laude", ugnay: "contact", teknolohiya: "skills", eskwelahan: "education",
-    embed: "hardware microcontroller", embedded: "hardware microcontroller", pup: "polytechnic university", locate: "mandaluyong philippines",
+    embed: "hardware microcontroller", embedded: "hardware microcontroller", pup: "polytechnic university", locate: "calamba laguna philippines",
     semiconductor: "microchip microcontroller", chip: "microchip microcontroller", chat: "slack telegram", messaging: "slack telegram",
     alma: "education university", mater: "education university", speak: "presented conference", spoke: "presented conference", spoken: "presented conference",
     metric: "number records", verified: "number records", verify: "number records", invented: "number records", fake: "number records",
@@ -138,7 +139,7 @@
   };
   const resolve = w => {  // a word -> [[token, confidence]...], [] for a filler word, or null when nothing fits
     const s = stem(w);
-    for (const c of [s, w, w.replace(/s$/, ""), w.replace(/d$/, ""), w.replace(/ed$/, "e")]) if (known(c)) return [[c, 1]];
+    for (const c of [s, w, w.replace(/s$/, ""), w.length > 3 ? w.replace(/d$/, "") : w, w.replace(/ed$/, "e")]) if (known(c)) return [[c, 1]];
     const t = tl(w) || tl(s); if (t) return [[t, .9]];
     const f1 = fix(s, 1) || fix(w, 1); if (f1) return STOP.has(f1) ? [] : [[f1, .8]];  // one slip beats a split: "linkdin" is "linkedin", not "link din"
     const b = w.length > 5 && brk(w);  // run-together words before typo repair: "cumlaude" is "cum laude", not "claude"
