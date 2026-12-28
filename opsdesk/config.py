@@ -3,11 +3,13 @@ import os
 
 _DEFAULTS = {
     "OPSDESK_DB": "opsdesk.db",
-    "LLM_PROVIDER": "mock",  # mock | openrouter | opengateway
+    "LLM_PROVIDER": "mock",  # mock | openrouter | opengateway | anthropic
     "OPENROUTER_API_KEY": "",
     "OPENROUTER_MODEL": "openai/gpt-4o-mini",
     "OPENGATEWAY_API_KEY": "",
     "OPENGATEWAY_MODEL": "deepseek/deepseek-v4.1-flash-ultrafast",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_MODEL": "claude-haiku-5-5",
     "LLM_DAILY_CALL_CAP": 500,
     "LLM_DAILY_USD_CAP": 0.50,
     "SMTP_HOST": "",
