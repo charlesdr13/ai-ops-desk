@@ -11,6 +11,7 @@ dependencies = [
     "dnspython",
     "mcp",
     "python-multipart>=0.0.34",
+    "anthropic>=0.125,<1",
 ]
 
 [dependency-groups]

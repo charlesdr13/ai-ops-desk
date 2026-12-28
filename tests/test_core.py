@@ -298,3 +298,106 @@ def test_modules_endpoint_lists_discovered_module(tmp_path, monkeypatch):
     migrate()
     assert rows("SELECT name FROM sqlite_master WHERE name='zz_things'")
     assert "AI ops desk" in client.get("/app.html").text
+
+
+def _anthropic(monkeypatch, replies):
+    """Point the Anthropic provider at a fake transport; replies are (status, text) or (status, text, stop_reason)."""
+    seen = []
+
+    def serve(request):
+        assert str(request.url) == "https://api.anthropic.com/v1/messages"
+        assert request.headers["x-api-key"] == "ant-test-key"
+        seen.append(json.loads(request.content))
+        status, text, *stop = replies[len(seen) - 1]
+        if status != 200:
+            return httpx.Response(status, json={"type": "error", "error": {"type": "api_error", "message": "no"}})
+        return httpx.Response(200, json={
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",
+            "content": [{"type": "text", "text": text}] if text else [], "stop_reason": stop[0] if stop else "end_turn",
+            "stop_sequence": None, "usage": {"input_tokens": 12, "output_tokens": 3}})
+
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "ant-test-key")
+    monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(serve))
+    monkeypatch.setattr(llm, "_sleep", lambda s: None)
+    return seen
+
+
+def test_anthropic_success_is_priced_logged_and_in_stats(monkeypatch):
+    from opsdesk.app import create_app
+
+    seen = _anthropic(monkeypatch, [(200, '{"text": "ok"}')])
+    assert llm.complete_json("sys prompt", "u", Answer, dict, "t") == Answer(text="ok")
+    assert seen[0]["model"] == "claude-haiku-5-5" and seen[0]["max_tokens"] == 2000
+    assert seen[0]["thinking"] == {"type": "disabled"}
+    assert seen[0]["system"].startswith("sys prompt") and seen[0]["messages"] == [{"role": "user", "content": "u"}]
+    c = rows("SELECT * FROM llm_calls")[0]
+    assert (c["provider"], c["model"], c["ok"], c["tokens_in"], c["tokens_out"]) == (
+        "anthropic", "claude-haiku-5-5", 1, 12, 3)
+    assert c["latency_ms"] >= 0 and c["cost_usd"] == pytest.approx(2.7e-6)  # 12 * $0.10/M + 3 * $0.50/M
+    stats = TestClient(create_app()).get("/api/llm/stats").json()
+    assert (stats["provider"], stats["model"], stats["calls_today"]) == ("anthropic", "claude-haiku-5-5", 1)
+
+
+@pytest.mark.parametrize("status", [429, 529])
+def test_anthropic_retries_429_and_5xx(monkeypatch, status):
+    seen = _anthropic(monkeypatch, [(status, ""), (200, "hi")])
+    assert llm.complete_text("s", "u", lambda: "", "t") == "hi"
+    assert len(seen) == 2 and [r["ok"] for r in rows("SELECT ok FROM llm_calls ORDER BY id")] == [0, 1]
+
+
+def test_anthropic_gives_up_on_connection_errors(monkeypatch):
+    _anthropic(monkeypatch, [])
+    tries = []
+
+    def down(request):
+        tries.append(1)
+        raise httpx.ConnectError("down", request=request)
+    monkeypatch.setattr(llm, "transport", httpx.MockTransport(down))
+    with pytest.raises(llm.LLMError, match="gave up"):
+        llm.complete_text("s", "u", lambda: "", "t")
+    assert len(tries) == llm.MAX_TRIES == len(rows("SELECT 1 FROM llm_calls"))
+
+
+def test_anthropic_402_is_not_retried(monkeypatch):
+    seen = _anthropic(monkeypatch, [(402, "")])
+    with pytest.raises(llm.LLMError, match="^anthropic said HTTP 402$"):
+        llm.complete_text("s", "u", lambda: "", "t")
+    assert len(seen) == 1 and rows("SELECT error FROM llm_calls")[0]["error"] == "HTTP 402"
+
+
+def test_anthropic_bad_json_gets_corrective_follow_up(monkeypatch):
+    seen = _anthropic(monkeypatch, [(200, "not json"), (200, '{"text": "ok"}')])
+    assert llm.complete_json("s", "u", Answer, dict, "t") == Answer(text="ok")
+    assert [m["role"] for m in seen[1]["messages"]] == ["user", "assistant", "user"]
+    assert "invalid" in seen[1]["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("bad", [(200, "", "end_turn"), (200, "I can't help", "refusal")])
+def test_anthropic_refusal_or_no_text_is_not_success(monkeypatch, bad):
+    seen = _anthropic(monkeypatch, [bad, (200, "hi")])
+    assert llm.complete_text("s", "u", lambda: "", "t") == "hi"
+    calls = rows("SELECT ok, cost_usd FROM llm_calls ORDER BY id")
+    assert [c["ok"] for c in calls] == [0, 1] and calls[0]["cost_usd"] > 0
+    assert all(m["content"] for m in seen[1]["messages"])  # the API rejects empty turns
+
+
+def test_anthropic_calls_count_toward_the_usd_cap(monkeypatch):
+    seen = _anthropic(monkeypatch, [(200, "hi")] * 2)
+    monkeypatch.setenv("LLM_DAILY_USD_CAP", "0.000002")
+    llm.complete_text("s", "u", lambda: "", "t")
+    with pytest.raises(llm.LLMCapReached, match="budget"):
+        llm.complete_text("s", "u", lambda: "", "t")
+    assert len(seen) == 1
+
+
+def test_anthropic_missing_key_fails_fast_without_calls(monkeypatch):
+    seen = _anthropic(monkeypatch, [(200, "{}")])
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://elsewhere.example")  # must be ignored once a key is set
+    with pytest.raises(llm.LLMError, match="ANTHROPIC_API_KEY is not set"):
+        llm.complete_text("sys", "hi", lambda: "", "test")
+    assert seen == []
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "ant-test-key")
+    assert llm.complete_text("sys", "hi", lambda: "", "test") == "{}"  # serve() asserts the api.anthropic.com URL

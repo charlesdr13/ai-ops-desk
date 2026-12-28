@@ -32,7 +32,7 @@ The live demo runs DeepSeek V4.1 Flash Ultrafast through OpenGateway (OpenAI-sty
 
 ```sh
 cp .env.example .env   # then set:
-LLM_PROVIDER=opengateway   # or openrouter, with OPENROUTER_API_KEY
+LLM_PROVIDER=opengateway   # or openrouter (OPENROUTER_API_KEY), or anthropic for Claude (ANTHROPIC_API_KEY)
 OPENGATEWAY_API_KEY=<your key>
 ```
 
@@ -41,7 +41,7 @@ Calls retry on network errors, 429/5xx, empty replies and invalid JSON. Each one
 ## Architecture
 
 1. One SQLite file (WAL), stdlib `sqlite3`, no ORM (`opsdesk/db.py`).
-2. `llm.py`: `complete_json` / `complete_text`, mock, OpenRouter or OpenGateway; logged, priced and capped.
+2. `llm.py`: `complete_json` / `complete_text`, mock, OpenRouter, OpenGateway or Anthropic; logged, priced and capped.
 3. `jobs.py`: a queue in the DB; `@handler(kind)`, retries with backoff, `opsdesk worker` runs them.
 4. `tools.py`: `@tool` registry. Read tools run at once; write tools pause as `pending_actions` until approved. Approvals are audited and can be rolled back when the tool has an undo.
 5. `outbox.py`: the only way to send a message; it logs, and delivers only if configured.
